@@ -85,3 +85,6 @@ body {
 /* Card hover lift */
 .card-lift { transition: box-shadow 0.15s ease, transform 0.15s ease; }
 .card-lift:hover { box-shadow: var(--shadow-md); transform: translateY(-1px); }
+
+/* Spinner */
+@keyframes spin { to { transform: rotate(360deg); } }
