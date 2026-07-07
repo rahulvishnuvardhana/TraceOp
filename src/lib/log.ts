@@ -1,0 +1,92 @@
+'use client'
+
+import type { LogEntry, LogEventType } from './types'
+
+const LOG_KEY = 'veleye-logs-v1'
+const MAX_LOGS = 500
+
+export function appendLog(entry: Omit<LogEntry, 'ts'>): void {
+  try {
+    const logs = getLogs(MAX_LOGS)
+    logs.unshift({ ...entry, ts: new Date().toISOString() })
+    if (logs.length > MAX_LOGS) logs.splice(MAX_LOGS)
+    localStorage.setItem(LOG_KEY, JSON.stringify(logs))
+  } catch {}
+}
+
+export function getLogs(limit = 200): LogEntry[] {
+  try {
+    const raw = localStorage.getItem(LOG_KEY)
+    if (!raw) return []
+    return (JSON.parse(raw) as LogEntry[]).slice(0, limit)
+  } catch {
+    return []
+  }
+}
+
+export function clearLogs(): void {
+  try { localStorage.removeItem(LOG_KEY) } catch {}
+}
+
+const EVENT_ICONS: Record<LogEventType, string> = {
+  task_done: '✓',
+  task_undone: '○',
+  contact_added: '+',
+  contact_deleted: '−',
+  contact_status_changed: '→',
+  note_saved: '✎',
+  ai_generated: '✦',
+  profile_saved: '◉',
+  tracker_reset: '↺',
+  session_start: '▶',
+}
+
+const EVENT_COLORS: Record<LogEventType, string> = {
+  task_done: 'var(--done)',
+  task_undone: 'var(--ink-soft)',
+  contact_added: 'var(--accent)',
+  contact_deleted: 'var(--danger)',
+  contact_status_changed: 'var(--accent)',
+  note_saved: 'var(--ink-soft)',
+  ai_generated: 'var(--accent)',
+  profile_saved: 'var(--ink-soft)',
+  tracker_reset: 'var(--danger)',
+  session_start: 'var(--done)',
+}
+
+export function describeEvent(entry: LogEntry): string {
+  switch (entry.type) {
+    case 'task_done':      return `Day ${entry.day} — Task completed: ${truncate(entry.task ?? '', 60)}`
+    case 'task_undone':    return `Day ${entry.day} — Task unchecked: ${truncate(entry.task ?? '', 60)}`
+    case 'contact_added':  return 'New professor added'
+    case 'contact_deleted':return `Professor removed: ${entry.contact ?? 'unnamed'}`
+    case 'contact_status_changed': return `${entry.contact ?? 'Contact'}: ${entry.from} → ${entry.to}`
+    case 'note_saved':     return `Day ${entry.day} notes saved`
+    case 'ai_generated':   return `${modeLabel(entry.mode)} generated${entry.contact ? ` — ${entry.contact}` : ''}`
+    case 'profile_saved':  return 'Profile updated'
+    case 'tracker_reset':  return 'Tracker reset — all data cleared'
+    case 'session_start':  return 'Session started'
+    default:               return entry.type
+  }
+}
+
+export function getEventIcon(type: LogEventType) { return EVENT_ICONS[type] ?? '·' }
+export function getEventColor(type: LogEventType) { return EVENT_COLORS[type] ?? 'var(--ink-soft)' }
+
+function truncate(s: string, len: number) {
+  return s.length > len ? s.slice(0, len) + '…' : s
+}
+
+function modeLabel(mode?: string) {
+  const map: Record<string, string> = {
+    research: 'Research brief', email: 'Email draft',
+    interview: 'Interview prep', coach: 'Task coaching', resume: 'Resume advice',
+  }
+  return map[mode ?? ''] ?? 'AI response'
+}
+
+export function fmtLogTime(ts: string): string {
+  return new Date(ts).toLocaleString(undefined, {
+    month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
+  })
+}

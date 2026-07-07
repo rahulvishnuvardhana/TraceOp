@@ -1,0 +1,612 @@
+'use client'
+
+import { useState } from 'react'
+import type { Contact, ContactStatus, AIContext } from '@/lib/types'
+import { needsFollowUp, daysSinceEmailed } from '@/lib/utils'
+
+const STATUSES: ContactStatus[] = [
+  'Not contacted', 'Emailed', 'Followed up', 'Responded', 'Interview', 'Offer', 'Declined',
+]
+
+const STATUS_CFG: Record<ContactStatus, { bg: string; color: string; dot: string }> = {
+  'Not contacted': { bg: 'var(--s-none-bg)',       color: 'var(--s-none)',       dot: 'var(--s-none)' },
+  'Emailed':       { bg: 'var(--s-emailed-bg)',     color: 'var(--s-emailed)',    dot: 'var(--s-emailed)' },
+  'Followed up':   { bg: 'var(--s-followed-bg)',    color: 'var(--s-followed)',   dot: 'var(--s-followed)' },
+  'Responded':     { bg: 'var(--s-responded-bg)',   color: 'var(--s-responded)',  dot: 'var(--s-responded)' },
+  'Interview':     { bg: 'var(--s-interview-bg)',   color: 'var(--s-interview)',  dot: 'var(--s-interview)' },
+  'Offer':         { bg: 'var(--s-offer-bg)',       color: 'var(--s-offer)',      dot: 'var(--s-offer)' },
+  'Declined':      { bg: 'var(--s-declined-bg)',    color: 'var(--s-declined)',   dot: 'var(--s-declined)' },
+}
+
+const BOARD_COLUMNS: ContactStatus[] = ['Not contacted', 'Emailed', 'Followed up', 'Responded', 'Interview', 'Offer']
+
+function StatusBadge({ status, compact = false }: { status: ContactStatus; compact?: boolean }) {
+  const cfg = STATUS_CFG[status]
+  return (
+    <span
+      className="inline-flex items-center gap-1 rounded-full font-medium whitespace-nowrap"
+      style={{
+        background: cfg.bg,
+        color: cfg.color,
+        padding: compact ? '2px 7px' : '3px 9px',
+        fontSize: compact ? '10px' : '11px',
+        fontFamily: 'var(--font-ibm-plex-mono)',
+      }}
+    >
+      <span
+        className="rounded-full shrink-0"
+        style={{ width: 5, height: 5, background: cfg.dot, display: 'inline-block' }}
+      />
+      {status}
+    </span>
+  )
+}
+
+function Avatar({ name }: { name: string }) {
+  const initials = name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map(w => w[0]?.toUpperCase() ?? '')
+    .join('')
+  const colors = ['#2563EB', '#7C3AED', '#0369A1', '#047857', '#B45309', '#C05B20']
+  const idx = name.charCodeAt(0) % colors.length
+  return (
+    <div
+      className="shrink-0 flex items-center justify-center rounded-full text-white font-semibold"
+      style={{
+        width: 28,
+        height: 28,
+        background: colors[idx],
+        fontSize: '11px',
+        fontFamily: 'var(--font-space-grotesk)',
+      }}
+    >
+      {initials || '?'}
+    </div>
+  )
+}
+
+interface Props {
+  contacts: Contact[]
+  onUpdate: (id: string, patch: Partial<Contact>) => void
+  onDelete: (id: string) => void
+  onAdd: () => void
+  onOpenAI: (ctx: AIContext) => void
+}
+
+export default function ContactsTable({ contacts, onUpdate, onDelete, onAdd, onOpenAI }: Props) {
+  const [view, setView] = useState<'table' | 'board'>('table')
+  const [expandedId, setExpandedId] = useState<string | null>(null)
+
+  function handleStatusChange(contact: Contact, newStatus: ContactStatus) {
+    const patch: Partial<Contact> = { status: newStatus }
+    if (newStatus === 'Emailed' && !contact.emailedAt) {
+      patch.emailedAt = new Date().toISOString()
+    }
+    onUpdate(contact.id, patch)
+  }
+
+  const followUpCount = contacts.filter(needsFollowUp).length
+
+  return (
+    <div
+      className="rounded-2xl flex flex-col"
+      style={{
+        background: 'var(--surface)',
+        border: '1px solid var(--line)',
+        boxShadow: 'var(--shadow-sm)',
+      }}
+    >
+      {/* ── Header ── */}
+      <div
+        className="flex items-center justify-between px-4 py-3 shrink-0"
+        style={{ borderBottom: '1px solid var(--line)' }}
+      >
+        <div className="flex items-center gap-3">
+          <h3
+            className="font-semibold"
+            style={{ fontFamily: 'var(--font-space-grotesk)', fontSize: '14px', color: 'var(--ink)' }}
+          >
+            Outreach Tracker
+          </h3>
+          {contacts.length > 0 && (
+            <span
+              className="rounded-full px-2 py-0.5"
+              style={{
+                background: 'var(--surface-alt)',
+                color: 'var(--ink-soft)',
+                fontFamily: 'var(--font-ibm-plex-mono)',
+                fontSize: '11px',
+              }}
+            >
+              {contacts.length}
+            </span>
+          )}
+          {followUpCount > 0 && (
+            <span
+              className="rounded-full px-2 py-0.5 font-medium"
+              style={{
+                background: 'var(--s-followed-bg)',
+                color: 'var(--s-followed)',
+                fontFamily: 'var(--font-ibm-plex-mono)',
+                fontSize: '11px',
+              }}
+            >
+              {followUpCount} due
+            </span>
+          )}
+        </div>
+
+        {/* View toggle */}
+        <div
+          className="flex rounded-lg overflow-hidden"
+          style={{ border: '1px solid var(--line)', background: 'var(--surface-alt)' }}
+        >
+          {(['table', 'board'] as const).map(v => (
+            <button
+              key={v}
+              onClick={() => setView(v)}
+              style={{
+                padding: '4px 10px',
+                fontSize: '11px',
+                fontFamily: 'var(--font-ibm-plex-mono)',
+                cursor: 'pointer',
+                border: 'none',
+                background: view === v ? 'var(--ink)' : 'transparent',
+                color: view === v ? 'var(--bg)' : 'var(--ink-soft)',
+                transition: 'background 0.15s, color 0.15s',
+              }}
+            >
+              {v === 'table' ? '≡ Table' : '⊞ Board'}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* ── Table view ── */}
+      {view === 'table' && (
+        <div className="flex-1 overflow-auto">
+          {contacts.length === 0 ? (
+            <EmptyState onAdd={onAdd} />
+          ) : (
+            <table className="w-full" style={{ borderCollapse: 'collapse' }}>
+              <thead>
+                <tr style={{ background: 'var(--surface-alt)' }}>
+                  {['Professor', 'Dept / Area', 'Email', 'Status', 'Actions'].map(h => (
+                    <th
+                      key={h}
+                      className="text-left px-4 py-2.5"
+                      style={{
+                        fontFamily: 'var(--font-ibm-plex-mono)',
+                        fontSize: '10px',
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.07em',
+                        color: 'var(--ink-soft)',
+                        fontWeight: 500,
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {contacts.map((c, i) => {
+                  const fu = needsFollowUp(c)
+                  const daysAgo = daysSinceEmailed(c)
+                  const isExpanded = expandedId === c.id
+
+                  return (
+                    <tr
+                      key={c.id}
+                      className="group"
+                        style={{
+                          borderBottom: '1px solid var(--line)',
+                          background: fu ? 'rgba(180, 83, 9, 0.03)' : i % 2 === 0 ? 'transparent' : 'rgba(0,0,0,0.01)',
+                          transition: 'background 0.1s',
+                        }}
+                        onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'var(--surface-hover)' }}
+                        onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = fu ? 'rgba(180,83,9,0.03)' : i % 2 === 0 ? 'transparent' : 'rgba(0,0,0,0.01)' }}
+                      >
+                        {/* Professor name + avatar */}
+                        <td className="px-4 py-2.5">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <Avatar name={c.name} />
+                            <div className="min-w-0">
+                              <input
+                                type="text"
+                                value={c.name}
+                                onChange={e => onUpdate(c.id, { name: e.target.value })}
+                                placeholder="Prof. name"
+                                className="block w-full bg-transparent text-sm font-medium"
+                                style={{
+                                  color: 'var(--ink)',
+                                  border: 'none',
+                                  outline: 'none',
+                                  fontFamily: 'var(--font-inter)',
+                                  minWidth: 80,
+                                }}
+                              />
+                              {fu && (
+                                <div style={{ fontSize: '10px', color: 'var(--s-followed)', fontFamily: 'var(--font-ibm-plex-mono)' }}>
+                                  ↑ {daysAgo}d silent
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        </td>
+
+                        {/* Dept / Area stacked */}
+                        <td className="px-4 py-2.5">
+                          <input
+                            type="text"
+                            value={c.dept}
+                            onChange={e => onUpdate(c.id, { dept: e.target.value })}
+                            placeholder="Dept"
+                            className="block w-full bg-transparent text-xs font-medium"
+                            style={{ color: 'var(--ink)', border: 'none', outline: 'none', minWidth: 50 }}
+                          />
+                          <input
+                            type="text"
+                            value={c.area}
+                            onChange={e => onUpdate(c.id, { area: e.target.value })}
+                            placeholder="Research area"
+                            className="block w-full bg-transparent"
+                            style={{ color: 'var(--ink-soft)', border: 'none', outline: 'none', fontSize: '11px', marginTop: 1 }}
+                          />
+                        </td>
+
+                        {/* Email */}
+                        <td className="px-4 py-2.5">
+                          <input
+                            type="text"
+                            value={c.email}
+                            onChange={e => onUpdate(c.id, { email: e.target.value })}
+                            placeholder="email"
+                            className="block w-full bg-transparent text-xs"
+                            style={{ color: 'var(--ink-soft)', border: 'none', outline: 'none', minWidth: 80 }}
+                          />
+                        </td>
+
+                        {/* Status badge + dropdown */}
+                        <td className="px-4 py-2.5">
+                          <div className="relative inline-block">
+                            <select
+                              value={c.status}
+                              onChange={e => handleStatusChange(c, e.target.value as ContactStatus)}
+                              style={{
+                                position: 'absolute',
+                                inset: 0,
+                                opacity: 0,
+                                cursor: 'pointer',
+                                width: '100%',
+                                zIndex: 1,
+                              }}
+                            >
+                              {STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
+                            </select>
+                            <StatusBadge status={c.status} compact />
+                          </div>
+                        </td>
+
+                        {/* Actions */}
+                        <td className="px-4 py-2.5">
+                          <div className="flex items-center gap-1">
+                            <ActionBtn
+                              icon="🔍"
+                              label="Research"
+                              onClick={() => onOpenAI({ mode: 'research', contact: c })}
+                            />
+                            <ActionBtn
+                              icon="✉"
+                              label="Email"
+                              onClick={() => onOpenAI({ mode: 'email', contact: c })}
+                            />
+                            {c.status === 'Interview' && (
+                              <ActionBtn
+                                icon="🎯"
+                                label="Prep"
+                                onClick={() => onOpenAI({ mode: 'interview', contact: c })}
+                                highlight
+                              />
+                            )}
+                            <button
+                              onClick={() => onDelete(c.id)}
+                              title="Remove"
+                              style={{
+                                marginLeft: 4,
+                                width: 22,
+                                height: 22,
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                borderRadius: 6,
+                                border: 'none',
+                                background: 'none',
+                                color: 'var(--ink-muted)',
+                                cursor: 'pointer',
+                                fontSize: 16,
+                                lineHeight: 1,
+                                transition: 'color 0.1s, background 0.1s',
+                              }}
+                              onMouseEnter={e => {
+                                const el = e.currentTarget as HTMLElement
+                                el.style.color = 'var(--danger)'
+                                el.style.background = 'var(--danger-soft)'
+                              }}
+                              onMouseLeave={e => {
+                                const el = e.currentTarget as HTMLElement
+                                el.style.color = 'var(--ink-muted)'
+                                el.style.background = 'none'
+                              }}
+                            >
+                              ×
+                            </button>
+                          </div>
+                        </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          )}
+        </div>
+      )}
+
+      {/* ── Board view ── */}
+      {view === 'board' && (
+        <div className="flex-1 overflow-x-auto p-3">
+          {contacts.length === 0 ? (
+            <EmptyState onAdd={onAdd} />
+          ) : (
+            <div className="flex gap-3" style={{ minWidth: 'max-content' }}>
+              {BOARD_COLUMNS.map(status => {
+                const cards = contacts.filter(c => c.status === status)
+                const cfg = STATUS_CFG[status]
+                return (
+                  <div key={status} className="flex flex-col gap-2" style={{ width: 180 }}>
+                    {/* Column header */}
+                    <div className="flex items-center justify-between px-2 py-1.5">
+                      <div className="flex items-center gap-1.5">
+                        <span className="rounded-full" style={{ width: 6, height: 6, background: cfg.dot, display: 'inline-block' }} />
+                        <span style={{ fontSize: '10px', fontFamily: 'var(--font-ibm-plex-mono)', color: cfg.color, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                          {status}
+                        </span>
+                      </div>
+                      <span style={{ fontSize: '11px', fontFamily: 'var(--font-ibm-plex-mono)', color: 'var(--ink-muted)' }}>
+                        {cards.length}
+                      </span>
+                    </div>
+
+                    {/* Cards */}
+                    <div className="flex flex-col gap-2">
+                      {cards.map(c => (
+                        <BoardCard
+                          key={c.id}
+                          contact={c}
+                          onStatusChange={s => handleStatusChange(c, s)}
+                          onOpenAI={onOpenAI}
+                          onDelete={() => onDelete(c.id)}
+                        />
+                      ))}
+                      {cards.length === 0 && (
+                        <div
+                          className="rounded-xl py-4 text-center"
+                          style={{
+                            border: '1.5px dashed var(--line)',
+                            color: 'var(--ink-muted)',
+                            fontFamily: 'var(--font-ibm-plex-mono)',
+                            fontSize: '10px',
+                          }}
+                        >
+                          empty
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ── Add contact ── */}
+      <div className="px-4 py-3 shrink-0" style={{ borderTop: '1px solid var(--line)' }}>
+        <button
+          onClick={onAdd}
+          className="flex items-center gap-2 text-xs transition-colors"
+          style={{
+            fontFamily: 'var(--font-ibm-plex-mono)',
+            color: 'var(--ink-soft)',
+            background: 'none',
+            border: 'none',
+            cursor: 'pointer',
+            padding: '4px 0',
+          }}
+          onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = 'var(--accent)' }}
+          onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = 'var(--ink-soft)' }}
+        >
+          <span
+            className="flex items-center justify-center rounded-md"
+            style={{ width: 18, height: 18, background: 'var(--surface-alt)', color: 'var(--ink-soft)', fontSize: 14, lineHeight: 1, fontWeight: 300 }}
+          >
+            +
+          </span>
+          Add professor
+        </button>
+      </div>
+    </div>
+  )
+}
+
+function ActionBtn({
+  icon, label, onClick, highlight = false
+}: {
+  icon: string; label: string; onClick: () => void; highlight?: boolean
+}) {
+  return (
+    <button
+      onClick={onClick}
+      title={label}
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 3,
+        padding: '2px 6px',
+        borderRadius: 6,
+        border: 'none',
+        background: highlight ? 'var(--s-interview-bg)' : 'var(--surface-alt)',
+        color: highlight ? 'var(--s-interview)' : 'var(--ink-soft)',
+        fontFamily: 'var(--font-ibm-plex-mono)',
+        fontSize: '10px',
+        cursor: 'pointer',
+        transition: 'background 0.12s, color 0.12s',
+        whiteSpace: 'nowrap',
+      }}
+      onMouseEnter={e => {
+        const el = e.currentTarget as HTMLElement
+        el.style.background = highlight ? 'var(--s-interview)' : 'var(--accent-soft)'
+        el.style.color = highlight ? '#fff' : 'var(--accent)'
+      }}
+      onMouseLeave={e => {
+        const el = e.currentTarget as HTMLElement
+        el.style.background = highlight ? 'var(--s-interview-bg)' : 'var(--surface-alt)'
+        el.style.color = highlight ? 'var(--s-interview)' : 'var(--ink-soft)'
+      }}
+    >
+      {icon} {label}
+    </button>
+  )
+}
+
+function BoardCard({
+  contact: c, onStatusChange, onOpenAI, onDelete,
+}: {
+  contact: Contact
+  onStatusChange: (s: ContactStatus) => void
+  onOpenAI: (ctx: AIContext) => void
+  onDelete: () => void
+}) {
+  const fu = needsFollowUp(c)
+  const daysAgo = daysSinceEmailed(c)
+
+  return (
+    <div
+      className="card-lift rounded-xl p-3 flex flex-col gap-2"
+      style={{
+        background: 'var(--surface)',
+        border: `1px solid ${fu ? 'var(--s-followed)' : 'var(--line)'}`,
+        boxShadow: 'var(--shadow-sm)',
+      }}
+    >
+      <div className="flex items-start justify-between gap-1">
+        <div className="flex items-center gap-2 min-w-0">
+          <Avatar name={c.name} />
+          <div className="min-w-0">
+            <div className="text-xs font-semibold truncate" style={{ color: 'var(--ink)', maxWidth: 100 }}>
+              {c.name || 'Unnamed'}
+            </div>
+            {c.dept && (
+              <div style={{ fontSize: '10px', color: 'var(--ink-soft)', fontFamily: 'var(--font-ibm-plex-mono)' }}>
+                {c.dept}
+              </div>
+            )}
+          </div>
+        </div>
+        <button
+          onClick={onDelete}
+          style={{ fontSize: 14, color: 'var(--ink-muted)', background: 'none', border: 'none', cursor: 'pointer', lineHeight: 1, padding: 2 }}
+        >
+          ×
+        </button>
+      </div>
+
+      {c.area && (
+        <div
+          className="rounded-lg px-2 py-1 text-xs truncate"
+          style={{ background: 'var(--surface-alt)', color: 'var(--ink-soft)', fontFamily: 'var(--font-ibm-plex-mono)', fontSize: '10px' }}
+        >
+          {c.area}
+        </div>
+      )}
+
+      {fu && (
+        <div style={{ fontSize: '10px', color: 'var(--s-followed)', fontFamily: 'var(--font-ibm-plex-mono)' }}>
+          ↑ Silent {daysAgo}d
+        </div>
+      )}
+
+      <div className="flex items-center gap-1 flex-wrap">
+        <button onClick={() => onOpenAI({ mode: 'research', contact: c })} title="Research" style={iconBtnStyle}>🔍</button>
+        <button onClick={() => onOpenAI({ mode: 'email', contact: c })} title="Email" style={iconBtnStyle}>✉</button>
+        {c.status === 'Interview' && (
+          <button onClick={() => onOpenAI({ mode: 'interview', contact: c })} title="Prep" style={{ ...iconBtnStyle, background: 'var(--s-interview-bg)', color: 'var(--s-interview)' }}>🎯</button>
+        )}
+      </div>
+
+      <select
+        value={c.status}
+        onChange={e => onStatusChange(e.target.value as ContactStatus)}
+        className="w-full rounded-lg text-xs"
+        style={{
+          padding: '4px 6px',
+          border: '1px solid var(--line)',
+          background: 'var(--surface-alt)',
+          color: 'var(--ink-soft)',
+          fontFamily: 'var(--font-ibm-plex-mono)',
+          fontSize: '10px',
+          cursor: 'pointer',
+        }}
+      >
+        {STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
+      </select>
+    </div>
+  )
+}
+
+const iconBtnStyle: React.CSSProperties = {
+  padding: '3px 6px',
+  borderRadius: 6,
+  border: 'none',
+  background: 'var(--surface-alt)',
+  cursor: 'pointer',
+  fontSize: '12px',
+}
+
+function EmptyState({ onAdd }: { onAdd: () => void }) {
+  return (
+    <div className="fade-in flex flex-col items-center justify-center py-14 px-8 text-center gap-4">
+      <div
+        className="flex items-center justify-center rounded-2xl"
+        style={{ width: 56, height: 56, background: 'var(--surface-alt)', fontSize: 24 }}
+      >
+        🎓
+      </div>
+      <div>
+        <div className="font-semibold mb-1" style={{ color: 'var(--ink)', fontFamily: 'var(--font-space-grotesk)', fontSize: '15px' }}>
+          No professors yet
+        </div>
+        <div style={{ color: 'var(--ink-soft)', fontFamily: 'var(--font-ibm-plex-mono)', fontSize: '12px', lineHeight: 1.6 }}>
+          Start building your outreach pipeline.<br />
+          Add a professor to track your first contact.
+        </div>
+      </div>
+      <button
+        onClick={onAdd}
+        className="rounded-xl px-5 py-2.5 text-sm font-medium transition-opacity"
+        style={{
+          background: 'var(--ink)',
+          color: 'var(--bg)',
+          border: 'none',
+          cursor: 'pointer',
+          fontFamily: 'var(--font-space-grotesk)',
+        }}
+      >
+        + Add first professor
+      </button>
+    </div>
+  )
+}
