@@ -94,9 +94,9 @@ export default function Tracker() {
     update(s => ({ ...s, contacts: s.contacts.filter(c => c.id !== id) }))
   }
 
-  function handleAddContact() {
+  function handleAddContact(): string {
     appendLog({ type: 'contact_added' })
-    addContact()
+    return addContact()
   }
 
   function handleProfileSave(profile: UserProfile) {
@@ -311,6 +311,7 @@ export default function Tracker() {
             onDelete={handleContactDelete}
             onAdd={handleAddContact}
             onOpenAI={openAI}
+            apiKey={state.profile.apiKey}
           />
         </div>
 

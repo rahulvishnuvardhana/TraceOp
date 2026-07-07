@@ -94,14 +94,16 @@ export function useTrackerState() {
     setSaveStatus('idle')
   }, [])
 
-  const addContact = useCallback(() => {
+  const addContact = useCallback((): string => {
+    const id = generateId()
     update(s => ({
       ...s,
       contacts: [
         ...s.contacts,
-        { id: generateId(), name: '', dept: '', area: '', email: '', status: 'Not contacted' },
+        { id, name: '', dept: '', area: '', email: '', status: 'Not contacted' },
       ],
     }))
+    return id
   }, [update])
 
   return { state, update, reset, addContact, saveStatus }

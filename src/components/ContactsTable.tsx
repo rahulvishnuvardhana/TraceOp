@@ -1,8 +1,17 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import type { Contact, ContactStatus, AIContext } from '@/lib/types'
 import { needsFollowUp, daysSinceEmailed } from '@/lib/utils'
+
+type PasteStatus = 'idle' | 'reading' | 'extracting' | 'done' | 'error'
+
+interface ExtractedContact {
+  name: string | null
+  dept: string | null
+  area: string | null
+  email: string | null
+}
 
 const STATUSES: ContactStatus[] = [
   'Not contacted', 'Emailed', 'Followed up', 'Responded', 'Interview', 'Offer', 'Declined',
@@ -71,13 +80,102 @@ interface Props {
   contacts: Contact[]
   onUpdate: (id: string, patch: Partial<Contact>) => void
   onDelete: (id: string) => void
-  onAdd: () => void
+  onAdd: () => string
   onOpenAI: (ctx: AIContext) => void
+  apiKey?: string
 }
 
-export default function ContactsTable({ contacts, onUpdate, onDelete, onAdd, onOpenAI }: Props) {
+export default function ContactsTable({ contacts, onUpdate, onDelete, onAdd, onOpenAI, apiKey }: Props) {
   const [view, setView] = useState<'table' | 'board'>('table')
   const [expandedId, setExpandedId] = useState<string | null>(null)
+  const [pasteStatus, setPasteStatus] = useState<PasteStatus>('idle')
+  const [pasteMsg, setPasteMsg] = useState('')
+  const [highlightedId, setHighlightedId] = useState<string | null>(null)
+  const pasteTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  async function extractAndFill(text: string, newId?: string) {
+    if (!text.trim()) return
+    setPasteStatus('extracting')
+    setPasteMsg('Reading with AI…')
+
+    const id = newId ?? onAdd()
+
+    try {
+      const res = await fetch('/api/contact-extract', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text, apiKey }),
+      })
+      const data = await res.json()
+      if (!res.ok || data.error) throw new Error(data.error || 'Extraction failed')
+
+      const ext: ExtractedContact = data.extracted
+      if (!ext.name && !ext.email && !ext.dept) {
+        setPasteStatus('error')
+        setPasteMsg('Could not find professor info in that text')
+        clearAfter(3000)
+        return
+      }
+
+      const patch: Partial<Contact> = {}
+      if (ext.name)  patch.name  = ext.name
+      if (ext.dept)  patch.dept  = ext.dept
+      if (ext.area)  patch.area  = ext.area
+      if (ext.email) patch.email = ext.email
+      onUpdate(id, patch)
+      setHighlightedId(id)
+      setTimeout(() => setHighlightedId(null), 2500)
+
+      const filled = Object.keys(patch).length
+      setPasteStatus('done')
+      setPasteMsg(`Filled ${filled} field${filled !== 1 ? 's' : ''} from paste`)
+      clearAfter(2500)
+    } catch (e) {
+      setPasteStatus('error')
+      setPasteMsg((e as Error).message)
+      clearAfter(3000)
+    }
+  }
+
+  async function handleSmartPasteClick() {
+    if (!navigator.clipboard?.readText) {
+      setPasteStatus('error')
+      setPasteMsg('Clipboard access not available — try pasting into the Name field')
+      clearAfter(3000)
+      return
+    }
+    setPasteStatus('reading')
+    setPasteMsg('Reading clipboard…')
+    try {
+      const text = await navigator.clipboard.readText()
+      if (!text.trim()) {
+        setPasteStatus('error')
+        setPasteMsg('Clipboard is empty')
+        clearAfter(2500)
+        return
+      }
+      await extractAndFill(text)
+    } catch {
+      setPasteStatus('error')
+      setPasteMsg('Could not read clipboard — paste into the Name field instead')
+      clearAfter(3500)
+    }
+  }
+
+  function handleNamePaste(e: React.ClipboardEvent<HTMLInputElement>, contactId: string) {
+    const text = e.clipboardData.getData('text')
+    if (!text || (text.length < 50 && !text.includes('\n'))) return
+    e.preventDefault()
+    extractAndFill(text, contactId)
+  }
+
+  function clearAfter(ms: number) {
+    if (pasteTimerRef.current) clearTimeout(pasteTimerRef.current)
+    pasteTimerRef.current = setTimeout(() => {
+      setPasteStatus('idle')
+      setPasteMsg('')
+    }, ms)
+  }
 
   function handleStatusChange(contact: Contact, newStatus: ContactStatus) {
     const patch: Partial<Contact> = { status: newStatus }
@@ -198,17 +296,24 @@ export default function ContactsTable({ contacts, onUpdate, onDelete, onAdd, onO
                   const daysAgo = daysSinceEmailed(c)
                   const isExpanded = expandedId === c.id
 
+                  const isHighlighted = highlightedId === c.id
+
                   return (
                     <tr
                       key={c.id}
+                      data-contact-id={c.id}
+                      data-contact-row="true"
                       className="group"
                         style={{
                           borderBottom: '1px solid var(--line)',
-                          background: fu ? 'rgba(180, 83, 9, 0.03)' : i % 2 === 0 ? 'transparent' : 'rgba(0,0,0,0.01)',
-                          transition: 'background 0.1s',
+                          background: isHighlighted
+                            ? 'rgba(4, 120, 87, 0.05)'
+                            : fu ? 'rgba(180, 83, 9, 0.03)' : i % 2 === 0 ? 'transparent' : 'rgba(0,0,0,0.01)',
+                          outline: isHighlighted ? '1.5px solid var(--done)' : 'none',
+                          transition: 'background 0.1s, outline 0.2s',
                         }}
-                        onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'var(--surface-hover)' }}
-                        onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = fu ? 'rgba(180,83,9,0.03)' : i % 2 === 0 ? 'transparent' : 'rgba(0,0,0,0.01)' }}
+                        onMouseEnter={e => { if (!isHighlighted) (e.currentTarget as HTMLElement).style.background = 'var(--surface-hover)' }}
+                        onMouseLeave={e => { if (!isHighlighted) (e.currentTarget as HTMLElement).style.background = fu ? 'rgba(180,83,9,0.03)' : i % 2 === 0 ? 'transparent' : 'rgba(0,0,0,0.01)' }}
                       >
                         {/* Professor name + avatar */}
                         <td className="px-4 py-2.5">
@@ -219,7 +324,9 @@ export default function ContactsTable({ contacts, onUpdate, onDelete, onAdd, onO
                                 type="text"
                                 value={c.name}
                                 onChange={e => onUpdate(c.id, { name: e.target.value })}
+                                onPaste={e => handleNamePaste(e, c.id)}
                                 placeholder="Prof. name"
+                                title="Paste a professor's bio or profile page here to auto-fill"
                                 className="block w-full bg-transparent text-sm font-medium"
                                 style={{
                                   color: 'var(--ink)',
@@ -413,8 +520,11 @@ export default function ContactsTable({ contacts, onUpdate, onDelete, onAdd, onO
         </div>
       )}
 
-      {/* ── Add contact ── */}
-      <div className="px-4 py-3 shrink-0" style={{ borderTop: '1px solid var(--line)' }}>
+      {/* ── Footer: add + smart paste ── */}
+      <div
+        className="px-4 py-3 shrink-0 flex items-center gap-3 flex-wrap"
+        style={{ borderTop: '1px solid var(--line)' }}
+      >
         <button
           onClick={onAdd}
           className="flex items-center gap-2 text-xs transition-colors"
@@ -437,6 +547,68 @@ export default function ContactsTable({ contacts, onUpdate, onDelete, onAdd, onO
           </span>
           Add professor
         </button>
+
+        {/* Divider */}
+        <div style={{ width: 1, height: 14, background: 'var(--line)' }} />
+
+        {/* Smart paste button */}
+        <button
+          onClick={handleSmartPasteClick}
+          disabled={pasteStatus === 'extracting' || pasteStatus === 'reading'}
+          title="Copy a professor's page, then click — AI fills in the details"
+          className="flex items-center gap-1.5 text-xs rounded-lg transition-all"
+          style={{
+            fontFamily: 'var(--font-ibm-plex-mono)',
+            padding: '4px 10px',
+            border: '1px solid var(--line)',
+            background: pasteStatus === 'done'
+              ? 'var(--done-soft)'
+              : pasteStatus === 'error'
+              ? 'var(--danger-soft)'
+              : 'var(--surface-alt)',
+            color: pasteStatus === 'done'
+              ? 'var(--done)'
+              : pasteStatus === 'error'
+              ? 'var(--danger)'
+              : 'var(--ink-soft)',
+            cursor: pasteStatus === 'extracting' || pasteStatus === 'reading' ? 'default' : 'pointer',
+            opacity: pasteStatus === 'extracting' || pasteStatus === 'reading' ? 0.7 : 1,
+            fontSize: '11px',
+          }}
+        >
+          {pasteStatus === 'extracting' || pasteStatus === 'reading' ? (
+            <>
+              <span
+                style={{
+                  display: 'inline-block',
+                  width: 10,
+                  height: 10,
+                  border: '1.5px solid currentColor',
+                  borderTopColor: 'transparent',
+                  borderRadius: '50%',
+                  animation: 'spin 0.7s linear infinite',
+                }}
+              />
+              {pasteMsg}
+            </>
+          ) : pasteStatus === 'done' ? (
+            <>✓ {pasteMsg}</>
+          ) : pasteStatus === 'error' ? (
+            <>⚠ {pasteMsg}</>
+          ) : (
+            <>
+              <span style={{ fontSize: 13 }}>📋</span>
+              Smart paste
+            </>
+          )}
+        </button>
+
+        {/* Tip — only when idle */}
+        {pasteStatus === 'idle' && (
+          <span style={{ fontFamily: 'var(--font-ibm-plex-mono)', fontSize: '10px', color: 'var(--ink-muted)' }}>
+            or paste any copied text into a Name field
+          </span>
+        )}
       </div>
     </div>
   )
