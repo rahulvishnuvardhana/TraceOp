@@ -100,7 +100,7 @@ export function useTrackerState() {
       ...s,
       contacts: [
         ...s.contacts,
-        { id, name: '', dept: '', area: '', email: '', status: 'Not contacted' },
+        { id, name: '', dept: '', area: '', email: '', githubUrl: '', status: 'Not contacted' },
       ],
     }))
     return id

@@ -13,6 +13,7 @@ export interface Contact {
   dept: string
   area: string
   email: string
+  githubUrl: string
   status: ContactStatus
   emailedAt?: string // ISO date string, auto-set when status becomes 'Emailed'
   notes?: string

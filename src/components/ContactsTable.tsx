@@ -11,6 +11,7 @@ interface ExtractedContact {
   dept: string | null
   area: string | null
   email: string | null
+  githubUrl: string | null
 }
 
 const STATUSES: ContactStatus[] = [
@@ -118,17 +119,19 @@ export default function ContactsTable({ contacts, onUpdate, onDelete, onAdd, onO
       }
 
       const patch: Partial<Contact> = {}
-      if (ext.name)  patch.name  = ext.name
-      if (ext.dept)  patch.dept  = ext.dept
-      if (ext.area)  patch.area  = ext.area
-      if (ext.email) patch.email = ext.email
+      if (ext.name)      patch.name      = ext.name
+      if (ext.dept)      patch.dept      = ext.dept
+      if (ext.area)      patch.area      = ext.area
+      if (ext.email)     patch.email     = ext.email
+      if (ext.githubUrl) patch.githubUrl = ext.githubUrl
       onUpdate(id, patch)
       setHighlightedId(id)
       setTimeout(() => setHighlightedId(null), 2500)
 
       const filled = Object.keys(patch).length
+      const ghFound = !!ext.githubUrl
       setPasteStatus('done')
-      setPasteMsg(`Filled ${filled} field${filled !== 1 ? 's' : ''} from paste`)
+      setPasteMsg(`Filled ${filled} field${filled !== 1 ? 's' : ''}${ghFound ? ' · GitHub found' : ''}`)
       clearAfter(2500)
     } catch (e) {
       setPasteStatus('error')
@@ -365,7 +368,7 @@ export default function ContactsTable({ contacts, onUpdate, onDelete, onAdd, onO
                           />
                         </td>
 
-                        {/* Email */}
+                        {/* Email + GitHub */}
                         <td className="px-4 py-2.5">
                           <input
                             type="text"
@@ -375,6 +378,42 @@ export default function ContactsTable({ contacts, onUpdate, onDelete, onAdd, onO
                             className="block w-full bg-transparent text-xs"
                             style={{ color: 'var(--ink-soft)', border: 'none', outline: 'none', minWidth: 80 }}
                           />
+                          {c.githubUrl ? (
+                            <a
+                              href={c.githubUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              title={c.githubUrl}
+                              className="inline-flex items-center gap-1 mt-0.5"
+                              style={{
+                                fontSize: '10px',
+                                fontFamily: 'var(--font-ibm-plex-mono)',
+                                color: 'var(--s-responded)',
+                                textDecoration: 'none',
+                                maxWidth: 140,
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                                whiteSpace: 'nowrap',
+                                display: 'flex',
+                              }}
+                              onMouseEnter={e => { (e.currentTarget as HTMLElement).style.textDecoration = 'underline' }}
+                              onMouseLeave={e => { (e.currentTarget as HTMLElement).style.textDecoration = 'none' }}
+                            >
+                              <svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor">
+                                <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/>
+                              </svg>
+                              {c.githubUrl.replace('https://github.com/', '')}
+                            </a>
+                          ) : (
+                            <input
+                              type="text"
+                              value={c.githubUrl ?? ''}
+                              onChange={e => onUpdate(c.id, { githubUrl: e.target.value })}
+                              placeholder="github.com/..."
+                              className="block w-full bg-transparent"
+                              style={{ color: 'var(--ink-muted)', border: 'none', outline: 'none', fontSize: '10px', fontFamily: 'var(--font-ibm-plex-mono)', marginTop: 1 }}
+                            />
+                          )}
                         </td>
 
                         {/* Status badge + dropdown */}
