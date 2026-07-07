@@ -158,37 +158,56 @@ export default function Tracker() {
   }[saveStatus] ?? 'var(--ink-muted)'
 
   return (
-    <div className="min-h-screen py-6 px-4">
+    <div className="min-h-screen py-6 px-4" style={{ background: 'var(--bg)' }}>
       <div className="max-w-5xl mx-auto flex flex-col gap-4">
 
         {/* === Header === */}
         <div
           className="rounded-2xl flex justify-between items-center flex-wrap gap-4 relative overflow-hidden"
           style={{
-            background: 'var(--ink)',
-            color: 'var(--bg)',
-            padding: '20px 24px',
-            boxShadow: 'var(--shadow-lg)',
+            background: 'linear-gradient(135deg, #04040F 0%, #0B0620 55%, #04040F 100%)',
+            color: 'var(--ink)',
+            padding: '22px 28px',
+            border: '1px solid rgba(139,92,246,0.25)',
+            boxShadow: '0 0 40px rgba(139,92,246,0.12), 0 8px 32px rgba(0,0,0,0.6)',
           }}
         >
-          {/* Background texture */}
+          {/* Dot grid overlay */}
           <div
             className="absolute inset-0 pointer-events-none"
-            style={{ background: 'radial-gradient(ellipse at 70% 50%, rgba(192,91,32,0.12) 0%, transparent 60%)' }}
+            style={{
+              backgroundImage: 'radial-gradient(circle, rgba(139,92,246,0.12) 1px, transparent 1px)',
+              backgroundSize: '26px 26px',
+            }}
+          />
+          {/* Purple + gold radial glow */}
+          <div
+            className="absolute inset-0 pointer-events-none"
+            style={{
+              background: 'radial-gradient(ellipse at 75% 50%, rgba(139,92,246,0.18) 0%, rgba(245,158,11,0.06) 50%, transparent 75%)',
+            }}
+          />
+          {/* Subtle top edge highlight */}
+          <div
+            className="absolute top-0 left-0 right-0 pointer-events-none"
+            style={{ height: 1, background: 'linear-gradient(90deg, transparent 0%, rgba(139,92,246,0.6) 50%, transparent 100%)' }}
           />
 
           <div className="flex-1 min-w-0 relative">
+            {/* Eyebrow */}
             <div
-              className="flex items-center gap-2 mb-1"
-              style={{ fontFamily: 'var(--font-ibm-plex-mono)', fontSize: '10px', letterSpacing: '0.12em', textTransform: 'uppercase', opacity: 0.5 }}
+              className="flex items-center gap-2 mb-2"
+              style={{ fontFamily: 'var(--font-ibm-plex-mono)', fontSize: '10px', letterSpacing: '0.14em', textTransform: 'uppercase', color: 'rgba(167,139,250,0.6)' }}
             >
-              <span>𓂀</span>
+              <span style={{ color: 'var(--accent)' }}>𓂀</span>
               <span>TA / RA Search Intelligence · Northeastern COE</span>
             </div>
-            <div className="flex items-end gap-3 leading-tight">
+
+            {/* Logo */}
+            <div className="flex items-end gap-2 leading-tight">
               <span
                 className="font-bold"
-                style={{ fontFamily: 'var(--font-space-grotesk)', fontSize: '28px', letterSpacing: '-0.03em' }}
+                style={{ fontFamily: 'var(--font-space-grotesk)', fontSize: '30px', letterSpacing: '-0.03em', color: '#E2E8F0' }}
               >
                 Vel
               </span>
@@ -196,24 +215,40 @@ export default function Tracker() {
                 className="font-bold pb-0.5"
                 style={{
                   fontFamily: 'var(--font-space-grotesk)',
-                  fontSize: '28px',
+                  fontSize: '30px',
                   letterSpacing: '-0.03em',
-                  background: 'linear-gradient(135deg, #FB923C 0%, #FCD34D 100%)',
+                  background: 'linear-gradient(135deg, #A78BFA 0%, #F59E0B 100%)',
                   WebkitBackgroundClip: 'text',
                   WebkitTextFillColor: 'transparent',
                 }}
               >
                 Eye
               </span>
+              {/* Vibranium dot */}
+              <span
+                className="mb-1.5 ml-0.5"
+                style={{
+                  display: 'inline-block',
+                  width: 7,
+                  height: 7,
+                  borderRadius: '50%',
+                  background: 'var(--accent)',
+                  boxShadow: '0 0 8px rgba(139,92,246,0.8)',
+                  animation: 'dot-pulse 2.5s ease-in-out infinite',
+                }}
+              />
             </div>
-            <div className="flex items-center gap-3 mt-2 flex-wrap">
+
+            {/* Date + days left badges */}
+            <div className="flex items-center gap-2 mt-2.5 flex-wrap">
               <span
                 className="rounded-full px-2.5 py-0.5"
                 style={{
-                  background: 'rgba(237,237,228,0.1)',
+                  background: 'rgba(139,92,246,0.1)',
+                  border: '1px solid rgba(139,92,246,0.2)',
                   fontFamily: 'var(--font-ibm-plex-mono)',
                   fontSize: '11px',
-                  opacity: 0.75,
+                  color: 'rgba(167,139,250,0.8)',
                 }}
               >
                 {fmtDate(state.startDate, 0)} → {fmtDate(state.startDate, TOTAL_DAYS - 1)}
@@ -221,11 +256,12 @@ export default function Tracker() {
               <span
                 className="rounded-full px-2.5 py-0.5 font-medium"
                 style={{
-                  background: 'rgba(192,91,32,0.4)',
-                  color: '#FECBA1',
+                  background: 'rgba(245,158,11,0.15)',
+                  color: '#FCD34D',
                   fontFamily: 'var(--font-ibm-plex-mono)',
                   fontSize: '11px',
-                  border: '1px solid rgba(192,91,32,0.5)',
+                  border: '1px solid rgba(245,158,11,0.3)',
+                  boxShadow: '0 0 8px rgba(245,158,11,0.15)',
                 }}
               >
                 {daysLeft}d left
@@ -233,19 +269,30 @@ export default function Tracker() {
             </div>
           </div>
 
-          <div className="flex items-center gap-5 shrink-0 relative">
+          {/* Right side: day counter + buttons */}
+          <div className="flex items-center gap-6 shrink-0 relative">
             {/* Day counter */}
             <div className="text-center">
               <div
                 className="font-bold tabular-nums leading-none"
-                style={{ fontFamily: 'var(--font-ibm-plex-mono)', fontSize: '40px', letterSpacing: '-0.03em' }}
+                style={{
+                  fontFamily: 'var(--font-ibm-plex-mono)',
+                  fontSize: '44px',
+                  letterSpacing: '-0.04em',
+                  background: 'linear-gradient(180deg, #E2E8F0 40%, rgba(139,92,246,0.6) 100%)',
+                  WebkitBackgroundClip: 'text',
+                  WebkitTextFillColor: 'transparent',
+                }}
               >
                 {String(viewDay).padStart(2, '0')}
               </div>
-              <div style={{ fontFamily: 'var(--font-ibm-plex-mono)', fontSize: '10px', opacity: 0.45, letterSpacing: '0.08em', marginTop: 2 }}>
+              <div style={{ fontFamily: 'var(--font-ibm-plex-mono)', fontSize: '10px', color: 'rgba(139,92,246,0.5)', letterSpacing: '0.1em', marginTop: 2 }}>
                 OF {TOTAL_DAYS}
               </div>
             </div>
+
+            {/* Vertical divider */}
+            <div style={{ width: 1, height: 44, background: 'rgba(139,92,246,0.2)' }} />
 
             {/* Action buttons */}
             <div className="flex flex-col gap-2">
@@ -253,16 +300,26 @@ export default function Tracker() {
                 type="button"
                 onClick={() => setShowProfile(true)}
                 style={{
-                  padding: '6px 14px',
+                  padding: '6px 16px',
                   borderRadius: 8,
-                  background: 'rgba(237,237,228,0.1)',
-                  color: 'rgba(237,237,228,0.85)',
+                  background: 'rgba(139,92,246,0.1)',
+                  color: '#C4B5FD',
                   fontFamily: 'var(--font-ibm-plex-mono)',
                   fontSize: '11px',
-                  border: '1px solid rgba(237,237,228,0.18)',
+                  border: '1px solid rgba(139,92,246,0.3)',
                   cursor: 'pointer',
-                  transition: 'background 0.15s',
-                  letterSpacing: '0.04em',
+                  transition: 'background 0.15s, box-shadow 0.15s',
+                  letterSpacing: '0.05em',
+                }}
+                onMouseEnter={e => {
+                  const el = e.currentTarget as HTMLElement
+                  el.style.background = 'rgba(139,92,246,0.2)'
+                  el.style.boxShadow = '0 0 12px rgba(139,92,246,0.3)'
+                }}
+                onMouseLeave={e => {
+                  const el = e.currentTarget as HTMLElement
+                  el.style.background = 'rgba(139,92,246,0.1)'
+                  el.style.boxShadow = 'none'
                 }}
               >
                 Profile
@@ -271,16 +328,26 @@ export default function Tracker() {
                 type="button"
                 onClick={() => openAI({ mode: 'resume' })}
                 style={{
-                  padding: '6px 14px',
+                  padding: '6px 16px',
                   borderRadius: 8,
-                  background: 'rgba(192,91,32,0.4)',
-                  color: '#FECBA1',
+                  background: 'rgba(245,158,11,0.15)',
+                  color: '#FCD34D',
                   fontFamily: 'var(--font-ibm-plex-mono)',
                   fontSize: '11px',
-                  border: '1px solid rgba(192,91,32,0.55)',
+                  border: '1px solid rgba(245,158,11,0.35)',
                   cursor: 'pointer',
-                  transition: 'background 0.15s',
-                  letterSpacing: '0.04em',
+                  transition: 'background 0.15s, box-shadow 0.15s',
+                  letterSpacing: '0.05em',
+                }}
+                onMouseEnter={e => {
+                  const el = e.currentTarget as HTMLElement
+                  el.style.background = 'rgba(245,158,11,0.25)'
+                  el.style.boxShadow = '0 0 12px rgba(245,158,11,0.25)'
+                }}
+                onMouseLeave={e => {
+                  const el = e.currentTarget as HTMLElement
+                  el.style.background = 'rgba(245,158,11,0.15)'
+                  el.style.boxShadow = 'none'
                 }}
               >
                 Resume AI
@@ -319,48 +386,55 @@ export default function Tracker() {
         <LogViewer isOpen={logOpen} onToggle={() => setLogOpen(p => !p)} />
 
         {/* === Footer === */}
-        <div className="flex flex-wrap justify-between items-center gap-3">
-          {/* Save status */}
-          <span className="text-xs" style={{ color: saveColor, fontFamily: 'var(--font-ibm-plex-mono)' }}>
+        <div className="flex flex-wrap justify-between items-center gap-3 pb-2">
+          <span
+            className="text-xs flex items-center gap-1.5"
+            style={{ color: saveColor, fontFamily: 'var(--font-ibm-plex-mono)' }}
+          >
+            {saveStatus === 'saving' && (
+              <span style={{ display: 'inline-block', width: 8, height: 8, border: '1.5px solid currentColor', borderTopColor: 'transparent', borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} />
+            )}
             {saveLabel}
           </span>
 
-          {/* Export + reset */}
           <div className="flex gap-2 flex-wrap">
-            <button
-              onClick={exportContactsCSV}
-              className="text-xs px-3 py-1.5 rounded-lg border transition-colors"
-              style={{
-                fontFamily: 'var(--font-ibm-plex-mono)',
-                borderColor: 'var(--line)',
-                color: 'var(--ink-soft)',
-                background: 'none',
-                cursor: 'pointer',
-              }}
-            >
-              Export CSV
-            </button>
-            <button
-              onClick={exportStateJSON}
-              className="text-xs px-3 py-1.5 rounded-lg border transition-colors"
-              style={{
-                fontFamily: 'var(--font-ibm-plex-mono)',
-                borderColor: 'var(--line)',
-                color: 'var(--ink-soft)',
-                background: 'none',
-                cursor: 'pointer',
-              }}
-            >
-              Backup JSON
-            </button>
+            {[
+              { label: 'Export CSV', onClick: exportContactsCSV },
+              { label: 'Backup JSON', onClick: exportStateJSON },
+            ].map(btn => (
+              <button
+                key={btn.label}
+                onClick={btn.onClick}
+                className="text-xs px-3 py-1.5 rounded-lg transition-all"
+                style={{
+                  fontFamily: 'var(--font-ibm-plex-mono)',
+                  border: '1px solid var(--line)',
+                  color: 'var(--ink-muted)',
+                  background: 'transparent',
+                  cursor: 'pointer',
+                }}
+                onMouseEnter={e => {
+                  const el = e.currentTarget as HTMLElement
+                  el.style.borderColor = 'rgba(139,92,246,0.4)'
+                  el.style.color = 'var(--accent-bright)'
+                }}
+                onMouseLeave={e => {
+                  const el = e.currentTarget as HTMLElement
+                  el.style.borderColor = 'var(--line)'
+                  el.style.color = 'var(--ink-muted)'
+                }}
+              >
+                {btn.label}
+              </button>
+            ))}
             <button
               onClick={handleReset}
-              className="text-xs px-3 py-1.5 rounded-lg border transition-colors"
+              className="text-xs px-3 py-1.5 rounded-lg transition-all"
               style={{
                 fontFamily: 'var(--font-ibm-plex-mono)',
-                borderColor: 'var(--line)',
+                border: '1px solid rgba(239,68,68,0.2)',
                 color: 'var(--danger)',
-                background: 'none',
+                background: 'transparent',
                 cursor: 'pointer',
               }}
             >

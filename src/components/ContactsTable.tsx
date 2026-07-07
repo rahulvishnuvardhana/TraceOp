@@ -196,7 +196,7 @@ export default function ContactsTable({ contacts, onUpdate, onDelete, onAdd, onO
       style={{
         background: 'var(--surface)',
         border: '1px solid var(--line)',
-        boxShadow: 'var(--shadow-sm)',
+        boxShadow: 'var(--shadow-md)',
       }}
     >
       {/* ── Header ── */}
@@ -310,13 +310,13 @@ export default function ContactsTable({ contacts, onUpdate, onDelete, onAdd, onO
                         style={{
                           borderBottom: '1px solid var(--line)',
                           background: isHighlighted
-                            ? 'rgba(4, 120, 87, 0.05)'
-                            : fu ? 'rgba(180, 83, 9, 0.03)' : i % 2 === 0 ? 'transparent' : 'rgba(0,0,0,0.01)',
-                          outline: isHighlighted ? '1.5px solid var(--done)' : 'none',
-                          transition: 'background 0.1s, outline 0.2s',
+                            ? 'rgba(16,185,129,0.06)'
+                            : fu ? 'rgba(251,191,36,0.04)' : 'transparent',
+                          outline: isHighlighted ? '1px solid rgba(16,185,129,0.35)' : 'none',
+                          transition: 'background 0.15s, outline 0.2s',
                         }}
                         onMouseEnter={e => { if (!isHighlighted) (e.currentTarget as HTMLElement).style.background = 'var(--surface-hover)' }}
-                        onMouseLeave={e => { if (!isHighlighted) (e.currentTarget as HTMLElement).style.background = fu ? 'rgba(180,83,9,0.03)' : i % 2 === 0 ? 'transparent' : 'rgba(0,0,0,0.01)' }}
+                        onMouseLeave={e => { if (!isHighlighted) (e.currentTarget as HTMLElement).style.background = fu ? 'rgba(251,191,36,0.04)' : 'transparent' }}
                       >
                         {/* Professor name + avatar */}
                         <td className="px-4 py-2.5">
@@ -666,26 +666,28 @@ function ActionBtn({
         display: 'inline-flex',
         alignItems: 'center',
         gap: 3,
-        padding: '2px 6px',
+        padding: '2px 7px',
         borderRadius: 6,
-        border: 'none',
+        border: '1px solid transparent',
         background: highlight ? 'var(--s-interview-bg)' : 'var(--surface-alt)',
         color: highlight ? 'var(--s-interview)' : 'var(--ink-soft)',
         fontFamily: 'var(--font-ibm-plex-mono)',
         fontSize: '10px',
         cursor: 'pointer',
-        transition: 'background 0.12s, color 0.12s',
+        transition: 'background 0.15s, color 0.15s, border-color 0.15s',
         whiteSpace: 'nowrap',
       }}
       onMouseEnter={e => {
         const el = e.currentTarget as HTMLElement
-        el.style.background = highlight ? 'var(--s-interview)' : 'var(--accent-soft)'
-        el.style.color = highlight ? '#fff' : 'var(--accent)'
+        el.style.background = highlight ? 'rgba(52,211,153,0.25)' : 'rgba(139,92,246,0.18)'
+        el.style.color = highlight ? '#34D399' : 'var(--accent-bright)'
+        el.style.borderColor = highlight ? 'rgba(52,211,153,0.4)' : 'rgba(139,92,246,0.4)'
       }}
       onMouseLeave={e => {
         const el = e.currentTarget as HTMLElement
         el.style.background = highlight ? 'var(--s-interview-bg)' : 'var(--surface-alt)'
         el.style.color = highlight ? 'var(--s-interview)' : 'var(--ink-soft)'
+        el.style.borderColor = 'transparent'
       }}
     >
       {icon} {label}
@@ -791,8 +793,15 @@ function EmptyState({ onAdd }: { onAdd: () => void }) {
   return (
     <div className="fade-in flex flex-col items-center justify-center py-14 px-8 text-center gap-4">
       <div
-        className="flex items-center justify-center rounded-2xl"
-        style={{ width: 56, height: 56, background: 'var(--surface-alt)', fontSize: 24 }}
+        className="flex items-center justify-center rounded-2xl relative"
+        style={{
+          width: 60,
+          height: 60,
+          background: 'rgba(139,92,246,0.1)',
+          border: '1px solid rgba(139,92,246,0.2)',
+          fontSize: 26,
+          boxShadow: '0 0 20px rgba(139,92,246,0.15)',
+        }}
       >
         🎓
       </div>
@@ -800,20 +809,32 @@ function EmptyState({ onAdd }: { onAdd: () => void }) {
         <div className="font-semibold mb-1" style={{ color: 'var(--ink)', fontFamily: 'var(--font-space-grotesk)', fontSize: '15px' }}>
           No professors yet
         </div>
-        <div style={{ color: 'var(--ink-soft)', fontFamily: 'var(--font-ibm-plex-mono)', fontSize: '12px', lineHeight: 1.6 }}>
+        <div style={{ color: 'var(--ink-muted)', fontFamily: 'var(--font-ibm-plex-mono)', fontSize: '11px', lineHeight: 1.7 }}>
           Start building your outreach pipeline.<br />
-          Add a professor to track your first contact.
+          Add a professor or use Smart Paste.
         </div>
       </div>
       <button
+        type="button"
         onClick={onAdd}
-        className="rounded-xl px-5 py-2.5 text-sm font-medium transition-opacity"
+        className="rounded-xl px-6 py-2.5 text-sm font-medium transition-all"
         style={{
-          background: 'var(--ink)',
-          color: 'var(--bg)',
-          border: 'none',
+          background: 'rgba(139,92,246,0.15)',
+          color: '#C4B5FD',
+          border: '1px solid rgba(139,92,246,0.35)',
           cursor: 'pointer',
           fontFamily: 'var(--font-space-grotesk)',
+          boxShadow: '0 0 16px rgba(139,92,246,0.15)',
+        }}
+        onMouseEnter={e => {
+          const el = e.currentTarget as HTMLElement
+          el.style.background = 'rgba(139,92,246,0.25)'
+          el.style.boxShadow = '0 0 24px rgba(139,92,246,0.3)'
+        }}
+        onMouseLeave={e => {
+          const el = e.currentTarget as HTMLElement
+          el.style.background = 'rgba(139,92,246,0.15)'
+          el.style.boxShadow = '0 0 16px rgba(139,92,246,0.15)'
         }}
       >
         + Add first professor
