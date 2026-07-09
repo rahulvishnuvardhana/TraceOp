@@ -96,11 +96,12 @@ body {
 
 /* ── AI output ── */
 .ai-output {
-  line-height: 1.7;
-  white-space: pre-wrap;
+  line-height: 1.65;
   word-break: break-word;
+  overflow-wrap: break-word;
 }
 .ai-output strong { font-weight: 600; color: var(--ink); }
+.ai-output em { font-style: italic; color: var(--ink-soft); }
 
 /* ────────────────── Animations ────────────────── */
 

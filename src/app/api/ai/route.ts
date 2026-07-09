@@ -46,6 +46,40 @@ Base your answer on knowledge of typical researchers in "${contact.area}" at top
     }
   }
 
+  if (mode === 'pitch') {
+    if (!contact) throw new Error('contact required for pitch mode')
+    const papers = (contact.recentPapers ?? [])
+      .map(p => `- "${p.title}"${p.year ? ` (${p.year})` : ''}${p.url ? ` — ${p.url}` : ''}`)
+      .join('\n') || 'None listed'
+    return {
+      system:
+        'You are a research-fit strategist. You connect a specific student to a specific professor\'s actual published work with precision — never generic filler. If the papers list is thin, be honest about what you can and cannot ground a claim in.',
+      user: `Build a specific pitch angle for ${studentName} to use when reaching out to Professor ${contact.name || '(name)'} (${contact.dept || 'unknown'} dept) at Northeastern University, who works on "${contact.area || 'unknown area'}".
+
+Professor's research summary:
+${contact.researchSummary || 'Not available'}
+
+Professor's recent published work / lab projects:
+${papers}
+
+Student background:
+- Program: ${profile.program || 'Graduate student'}
+- Skills: ${profile.skills || 'not specified'}
+- Research interests: ${profile.researchInterests || 'not specified'}
+- Relevant coursework: ${profile.coursework || 'not specified'}
+- GitHub: ${profile.githubUrl || 'not provided'}
+- Key highlights: ${profile.resumeHighlights || 'not provided'}
+- Extra context: ${profile.extraContext || 'none'}
+
+Write a tight, specific "Pitch Angle" (120-180 words) that:
+- Names ONE specific paper/project from the list above (with its URL if given) and states precisely how it connects to the student's actual skills or projects — not a vague overlap, a concrete technical connection
+- Names ONE specific thing the student has built or studied that is directly relevant
+- Suggests one concrete way the student could contribute to that specific line of work
+- If recent papers are missing, ground the pitch in the research summary instead and say so plainly rather than inventing a paper
+- Plain prose, no headers, no bullet points — this gets pasted directly into an email or notes field`,
+    }
+  }
+
   if (mode === 'email') {
     if (!contact) throw new Error('contact required for email mode')
     return {
@@ -218,8 +252,10 @@ export async function POST(request: Request) {
   const readable = new ReadableStream({
     async start(controller) {
       try {
+        // Pitch generation is grounded in real scraped data and needs the highest-accuracy model
+        const model = body.mode === 'pitch' ? 'claude-opus-4-8' : 'claude-sonnet-4-6'
         const stream = anthropic.messages.stream({
-          model: 'claude-sonnet-4-6',
+          model,
           max_tokens: 1500,
           system: prompt.system,
           messages: [{ role: 'user', content: prompt.user }],

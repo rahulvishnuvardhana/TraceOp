@@ -1,10 +1,10 @@
 'use client'
 
 import { useState, useRef } from 'react'
-import type { Contact, ContactStatus, AIContext } from '@/lib/types'
+import type { Contact, ContactStatus, AIContext, Paper } from '@/lib/types'
 import { needsFollowUp, daysSinceEmailed } from '@/lib/utils'
 
-type PasteStatus = 'idle' | 'reading' | 'extracting' | 'done' | 'error'
+type PasteStatus = 'idle' | 'reading' | 'fetching' | 'extracting' | 'done' | 'error'
 
 interface ExtractedContact {
   name: string | null
@@ -12,6 +12,15 @@ interface ExtractedContact {
   area: string | null
   email: string | null
   githubUrl: string | null
+  linkedinUrl: string | null
+  googleScholar: string | null
+  facultyPage: string | null
+  labName: string | null
+  labWebsite: string | null
+  researchSummary: string | null
+  recentPapers: Paper[] | null
+  isHiring: 'yes' | 'maybe' | 'no' | 'unknown' | null
+  hiringNote: string | null
 }
 
 const STATUSES: ContactStatus[] = [
@@ -83,30 +92,58 @@ interface Props {
   onDelete: (id: string) => void
   onAdd: () => string
   onOpenAI: (ctx: AIContext) => void
+  onViewProfile: (contact: Contact) => void
   apiKey?: string
 }
 
-export default function ContactsTable({ contacts, onUpdate, onDelete, onAdd, onOpenAI, apiKey }: Props) {
+export default function ContactsTable({ contacts, onUpdate, onDelete, onAdd, onOpenAI, onViewProfile, apiKey }: Props) {
   const [view, setView] = useState<'table' | 'board'>('table')
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [pasteStatus, setPasteStatus] = useState<PasteStatus>('idle')
   const [pasteMsg, setPasteMsg] = useState('')
   const [highlightedId, setHighlightedId] = useState<string | null>(null)
+  const [showUrlInput, setShowUrlInput] = useState(false)
+  const [urlDraft, setUrlDraft] = useState('')
   const pasteTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const urlInputRef = useRef<HTMLInputElement | null>(null)
 
-  async function extractAndFill(text: string, newId?: string) {
-    if (!text.trim()) return
-    setPasteStatus('extracting')
-    setPasteMsg('Reading with AI…')
+  function isUrl(s: string) { return /^https?:\/\//i.test(s.trim()) }
+
+  async function extractAndFill(input: string, newId?: string) {
+    if (!input.trim()) return
+    const asUrl = isUrl(input)
+
+    if (asUrl) {
+      setPasteStatus('fetching')
+      setPasteMsg('Fetching page…')
+    } else {
+      setPasteStatus('extracting')
+      setPasteMsg('Reading with AI…')
+    }
 
     const id = newId ?? onAdd()
 
     try {
+      const body = asUrl
+        ? { url: input.trim(), apiKey }
+        : { text: input, apiKey }
+
+      if (asUrl) {
+        // Brief pause so the UI updates before the long network call
+        await new Promise(r => setTimeout(r, 50))
+        setPasteMsg('Fetching page & links…')
+      }
+
       const res = await fetch('/api/contact-extract', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text, apiKey }),
+        body: JSON.stringify(body),
       })
+
+      if (asUrl) {
+        setPasteStatus('extracting')
+        setPasteMsg('Extracting with AI…')
+      }
       const data = await res.json()
       if (!res.ok || data.error) throw new Error(data.error || 'Extraction failed')
 
@@ -119,19 +156,31 @@ export default function ContactsTable({ contacts, onUpdate, onDelete, onAdd, onO
       }
 
       const patch: Partial<Contact> = {}
-      if (ext.name)      patch.name      = ext.name
-      if (ext.dept)      patch.dept      = ext.dept
-      if (ext.area)      patch.area      = ext.area
-      if (ext.email)     patch.email     = ext.email
-      if (ext.githubUrl) patch.githubUrl = ext.githubUrl
+      if (ext.name)           patch.name           = ext.name
+      if (ext.dept)           patch.dept           = ext.dept
+      if (ext.area)           patch.area           = ext.area
+      if (ext.email)          patch.email          = ext.email
+      if (ext.githubUrl)      patch.githubUrl      = ext.githubUrl
+      if (ext.linkedinUrl)    patch.linkedinUrl    = ext.linkedinUrl
+      if (ext.googleScholar)  patch.googleScholar  = ext.googleScholar
+      if (ext.facultyPage)    patch.facultyPage    = ext.facultyPage
+      if (ext.labName)        patch.labName        = ext.labName
+      if (ext.labWebsite)     patch.labWebsite     = ext.labWebsite
+      if (ext.researchSummary) patch.researchSummary = ext.researchSummary
+      if (ext.recentPapers && ext.recentPapers.length) patch.recentPapers = ext.recentPapers
+      if (ext.isHiring)       patch.isHiring       = ext.isHiring
+      if (ext.hiringNote)     patch.hiringNote     = ext.hiringNote
       onUpdate(id, patch)
       setHighlightedId(id)
       setTimeout(() => setHighlightedId(null), 2500)
 
+      const coreFields = ['name', 'dept', 'area', 'email', 'githubUrl', 'linkedinUrl', 'googleScholar', 'facultyPage', 'labName']
       const filled = Object.keys(patch).length
-      const ghFound = !!ext.githubUrl
+      const richFound = coreFields.filter(k => patch[k as keyof Contact]).length
+      const pages: number = data.pagesRead ?? 0
+      const pageLabel = pages > 1 ? ` · ${pages} pages read` : ''
       setPasteStatus('done')
-      setPasteMsg(`Filled ${filled} field${filled !== 1 ? 's' : ''}${ghFound ? ' · GitHub found' : ''}`)
+      setPasteMsg(`Filled ${filled} field${filled !== 1 ? 's' : ''} · ${richFound} profile fields${pageLabel}`)
       clearAfter(2500)
     } catch (e) {
       setPasteStatus('error')
@@ -143,7 +192,7 @@ export default function ContactsTable({ contacts, onUpdate, onDelete, onAdd, onO
   async function handleSmartPasteClick() {
     if (!navigator.clipboard?.readText) {
       setPasteStatus('error')
-      setPasteMsg('Clipboard access not available — try pasting into the Name field')
+      setPasteMsg('Clipboard access not available — use the URL field below')
       clearAfter(3000)
       return
     }
@@ -153,16 +202,30 @@ export default function ContactsTable({ contacts, onUpdate, onDelete, onAdd, onO
       const text = await navigator.clipboard.readText()
       if (!text.trim()) {
         setPasteStatus('error')
-        setPasteMsg('Clipboard is empty')
+        setPasteMsg('Clipboard is empty — copy a URL or professor page text first')
         clearAfter(2500)
         return
       }
       await extractAndFill(text)
     } catch {
       setPasteStatus('error')
-      setPasteMsg('Could not read clipboard — paste into the Name field instead')
+      setPasteMsg('Could not read clipboard — paste into the URL field or Name field')
       clearAfter(3500)
     }
+  }
+
+  async function handleUrlSubmit() {
+    const url = urlDraft.trim()
+    if (!url) return
+    if (!isUrl(url)) {
+      setPasteStatus('error')
+      setPasteMsg('Enter a full URL starting with https://')
+      clearAfter(2500)
+      return
+    }
+    setShowUrlInput(false)
+    setUrlDraft('')
+    await extractAndFill(url)
   }
 
   function handleNamePaste(e: React.ClipboardEvent<HTMLInputElement>, contactId: string) {
@@ -441,6 +504,11 @@ export default function ContactsTable({ contacts, onUpdate, onDelete, onAdd, onO
                         <td className="px-4 py-2.5">
                           <div className="flex items-center gap-1">
                             <ActionBtn
+                              icon="👁"
+                              label="Profile"
+                              onClick={() => onViewProfile(c)}
+                            />
+                            <ActionBtn
                               icon="🔍"
                               label="Research"
                               onClick={() => onOpenAI({ mode: 'research', contact: c })}
@@ -534,6 +602,7 @@ export default function ContactsTable({ contacts, onUpdate, onDelete, onAdd, onO
                           contact={c}
                           onStatusChange={s => handleStatusChange(c, s)}
                           onOpenAI={onOpenAI}
+                          onViewProfile={onViewProfile}
                           onDelete={() => onDelete(c.id)}
                         />
                       ))}
@@ -559,93 +628,155 @@ export default function ContactsTable({ contacts, onUpdate, onDelete, onAdd, onO
         </div>
       )}
 
-      {/* ── Footer: add + smart paste ── */}
+      {/* ── Footer: add + smart paste + URL input ── */}
       <div
-        className="px-4 py-3 shrink-0 flex items-center gap-3 flex-wrap"
+        className="px-4 py-3 shrink-0 flex flex-col gap-2"
         style={{ borderTop: '1px solid var(--line)' }}
       >
-        <button
-          onClick={onAdd}
-          className="flex items-center gap-2 text-xs transition-colors"
-          style={{
-            fontFamily: 'var(--font-ibm-plex-mono)',
-            color: 'var(--ink-soft)',
-            background: 'none',
-            border: 'none',
-            cursor: 'pointer',
-            padding: '4px 0',
-          }}
-          onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = 'var(--accent)' }}
-          onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = 'var(--ink-soft)' }}
-        >
-          <span
-            className="flex items-center justify-center rounded-md"
-            style={{ width: 18, height: 18, background: 'var(--surface-alt)', color: 'var(--ink-soft)', fontSize: 14, lineHeight: 1, fontWeight: 300 }}
+        <div className="flex items-center gap-3 flex-wrap">
+          <button
+            type="button"
+            onClick={onAdd}
+            className="flex items-center gap-2 text-xs transition-colors"
+            style={{
+              fontFamily: 'var(--font-ibm-plex-mono)',
+              color: 'var(--ink-soft)',
+              background: 'none',
+              border: 'none',
+              cursor: 'pointer',
+              padding: '4px 0',
+            }}
+            onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = 'var(--accent)' }}
+            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = 'var(--ink-soft)' }}
           >
-            +
-          </span>
-          Add professor
-        </button>
+            <span
+              className="flex items-center justify-center rounded-md"
+              style={{ width: 18, height: 18, background: 'var(--surface-alt)', color: 'var(--ink-soft)', fontSize: 14, lineHeight: 1, fontWeight: 300 }}
+            >
+              +
+            </span>
+            Add professor
+          </button>
 
-        {/* Divider */}
-        <div style={{ width: 1, height: 14, background: 'var(--line)' }} />
+          {/* Divider */}
+          <div style={{ width: 1, height: 14, background: 'var(--line)' }} />
 
-        {/* Smart paste button */}
-        <button
-          onClick={handleSmartPasteClick}
-          disabled={pasteStatus === 'extracting' || pasteStatus === 'reading'}
-          title="Copy a professor's page, then click — AI fills in the details"
-          className="flex items-center gap-1.5 text-xs rounded-lg transition-all"
-          style={{
-            fontFamily: 'var(--font-ibm-plex-mono)',
-            padding: '4px 10px',
-            border: '1px solid var(--line)',
-            background: pasteStatus === 'done'
-              ? 'var(--done-soft)'
-              : pasteStatus === 'error'
-              ? 'var(--danger-soft)'
-              : 'var(--surface-alt)',
-            color: pasteStatus === 'done'
-              ? 'var(--done)'
-              : pasteStatus === 'error'
-              ? 'var(--danger)'
-              : 'var(--ink-soft)',
-            cursor: pasteStatus === 'extracting' || pasteStatus === 'reading' ? 'default' : 'pointer',
-            opacity: pasteStatus === 'extracting' || pasteStatus === 'reading' ? 0.7 : 1,
-            fontSize: '11px',
-          }}
-        >
-          {pasteStatus === 'extracting' || pasteStatus === 'reading' ? (
-            <>
-              <span
+          {/* Smart paste — clipboard text or URL */}
+          {(() => {
+            const busy = pasteStatus === 'extracting' || pasteStatus === 'reading' || pasteStatus === 'fetching'
+            return (
+              <button
+                type="button"
+                onClick={handleSmartPasteClick}
+                disabled={busy}
+                title="Copy a professor URL or page text, then click"
+                className="flex items-center gap-1.5 text-xs rounded-lg transition-all"
                 style={{
-                  display: 'inline-block',
-                  width: 10,
-                  height: 10,
-                  border: '1.5px solid currentColor',
-                  borderTopColor: 'transparent',
-                  borderRadius: '50%',
-                  animation: 'spin 0.7s linear infinite',
+                  fontFamily: 'var(--font-ibm-plex-mono)',
+                  padding: '4px 10px',
+                  border: '1px solid var(--line)',
+                  background: pasteStatus === 'done' ? 'var(--done-soft)' : pasteStatus === 'error' ? 'var(--danger-soft)' : 'var(--surface-alt)',
+                  color: pasteStatus === 'done' ? 'var(--done)' : pasteStatus === 'error' ? 'var(--danger)' : 'var(--ink-soft)',
+                  cursor: busy ? 'default' : 'pointer',
+                  opacity: busy ? 0.7 : 1,
+                  fontSize: '11px',
                 }}
-              />
-              {pasteMsg}
-            </>
-          ) : pasteStatus === 'done' ? (
-            <>✓ {pasteMsg}</>
-          ) : pasteStatus === 'error' ? (
-            <>⚠ {pasteMsg}</>
-          ) : (
-            <>
-              <span style={{ fontSize: 13 }}>📋</span>
-              Smart paste
-            </>
-          )}
-        </button>
+              >
+                {busy ? (
+                  <>
+                    <span style={{ display: 'inline-block', width: 10, height: 10, border: '1.5px solid currentColor', borderTopColor: 'transparent', borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} />
+                    {pasteMsg}
+                  </>
+                ) : pasteStatus === 'done' ? (
+                  <>✓ {pasteMsg}</>
+                ) : pasteStatus === 'error' ? (
+                  <>⚠ {pasteMsg}</>
+                ) : (
+                  <><span style={{ fontSize: 13 }}>📋</span> Smart paste</>
+                )}
+              </button>
+            )
+          })()}
 
-        {/* Tip — only when idle */}
-        {pasteStatus === 'idle' && (
+          {/* URL button */}
+          <button
+            type="button"
+            onClick={() => {
+              setShowUrlInput(v => {
+                if (!v) setTimeout(() => urlInputRef.current?.focus(), 50)
+                return !v
+              })
+            }}
+            title="Paste a faculty page URL to auto-fill"
+            className="flex items-center gap-1.5 text-xs rounded-lg transition-all"
+            style={{
+              fontFamily: 'var(--font-ibm-plex-mono)',
+              padding: '4px 10px',
+              border: `1px solid ${showUrlInput ? 'var(--accent)' : 'var(--line)'}`,
+              background: showUrlInput ? 'var(--accent-soft)' : 'var(--surface-alt)',
+              color: showUrlInput ? 'var(--accent-bright)' : 'var(--ink-soft)',
+              cursor: 'pointer',
+              fontSize: '11px',
+              transition: 'all 0.15s',
+            }}
+          >
+            🔗 From URL
+          </button>
+        </div>
+
+        {/* URL input row */}
+        {showUrlInput && (
+          <div className="flex items-center gap-2">
+            <input
+              ref={urlInputRef}
+              type="url"
+              value={urlDraft}
+              onChange={e => setUrlDraft(e.target.value)}
+              onKeyDown={e => { if (e.key === 'Enter') handleUrlSubmit(); if (e.key === 'Escape') { setShowUrlInput(false); setUrlDraft('') } }}
+              placeholder="https://coe.northeastern.edu/people/..."
+              style={{
+                flex: 1,
+                background: 'var(--surface-alt)',
+                border: '1px solid var(--accent)',
+                borderRadius: 8,
+                color: 'var(--ink)',
+                fontSize: '12px',
+                fontFamily: 'var(--font-ibm-plex-mono)',
+                padding: '5px 10px',
+                outline: 'none',
+              }}
+            />
+            <button
+              type="button"
+              onClick={handleUrlSubmit}
+              style={{
+                padding: '5px 14px',
+                borderRadius: 8,
+                border: 'none',
+                background: 'var(--accent)',
+                color: '#fff',
+                fontSize: '11px',
+                fontFamily: 'var(--font-ibm-plex-mono)',
+                cursor: 'pointer',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              Fetch →
+            </button>
+            <button
+              type="button"
+              onClick={() => { setShowUrlInput(false); setUrlDraft('') }}
+              style={{ background: 'none', border: 'none', color: 'var(--ink-muted)', cursor: 'pointer', fontSize: 18, lineHeight: 1 }}
+            >
+              ×
+            </button>
+          </div>
+        )}
+
+        {/* Tip — only when idle and no URL input */}
+        {pasteStatus === 'idle' && !showUrlInput && (
           <span style={{ fontFamily: 'var(--font-ibm-plex-mono)', fontSize: '10px', color: 'var(--ink-muted)' }}>
-            or paste any copied text into a Name field
+            Smart paste reads your clipboard · From URL fetches a faculty page automatically · or paste into a Name field
           </span>
         )}
       </div>
@@ -660,6 +791,7 @@ function ActionBtn({
 }) {
   return (
     <button
+      type="button"
       onClick={onClick}
       title={label}
       style={{
@@ -696,11 +828,12 @@ function ActionBtn({
 }
 
 function BoardCard({
-  contact: c, onStatusChange, onOpenAI, onDelete,
+  contact: c, onStatusChange, onOpenAI, onViewProfile, onDelete,
 }: {
   contact: Contact
   onStatusChange: (s: ContactStatus) => void
   onOpenAI: (ctx: AIContext) => void
+  onViewProfile: (contact: Contact) => void
   onDelete: () => void
 }) {
   const fu = needsFollowUp(c)
@@ -730,6 +863,7 @@ function BoardCard({
           </div>
         </div>
         <button
+          type="button"
           onClick={onDelete}
           style={{ fontSize: 14, color: 'var(--ink-muted)', background: 'none', border: 'none', cursor: 'pointer', lineHeight: 1, padding: 2 }}
         >
@@ -753,14 +887,16 @@ function BoardCard({
       )}
 
       <div className="flex items-center gap-1 flex-wrap">
-        <button onClick={() => onOpenAI({ mode: 'research', contact: c })} title="Research" style={iconBtnStyle}>🔍</button>
-        <button onClick={() => onOpenAI({ mode: 'email', contact: c })} title="Email" style={iconBtnStyle}>✉</button>
+        <button type="button" onClick={() => onViewProfile(c)} title="View Profile" style={iconBtnStyle}>👁</button>
+        <button type="button" onClick={() => onOpenAI({ mode: 'research', contact: c })} title="Research" style={iconBtnStyle}>🔍</button>
+        <button type="button" onClick={() => onOpenAI({ mode: 'email', contact: c })} title="Email" style={iconBtnStyle}>✉</button>
         {c.status === 'Interview' && (
-          <button onClick={() => onOpenAI({ mode: 'interview', contact: c })} title="Prep" style={{ ...iconBtnStyle, background: 'var(--s-interview-bg)', color: 'var(--s-interview)' }}>🎯</button>
+          <button type="button" onClick={() => onOpenAI({ mode: 'interview', contact: c })} title="Prep" style={{ ...iconBtnStyle, background: 'var(--s-interview-bg)', color: 'var(--s-interview)' }}>🎯</button>
         )}
       </div>
 
       <select
+        title="Contact status"
         value={c.status}
         onChange={e => onStatusChange(e.target.value as ContactStatus)}
         className="w-full rounded-lg text-xs"

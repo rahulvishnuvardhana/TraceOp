@@ -7,6 +7,12 @@ export type ContactStatus =
   | 'Offer'
   | 'Declined'
 
+export interface Paper {
+  title: string
+  url: string
+  year?: string
+}
+
 export interface Contact {
   id: string
   name: string
@@ -14,8 +20,19 @@ export interface Contact {
   area: string
   email: string
   githubUrl: string
+  // Professor intelligence profile
+  linkedinUrl: string
+  googleScholar: string
+  facultyPage: string
+  labName: string
+  labWebsite: string
+  researchSummary: string
+  recentPapers: Paper[]
+  isHiring: 'yes' | 'maybe' | 'no' | 'unknown'
+  hiringNote: string
+  pitchAngle: string
   status: ContactStatus
-  emailedAt?: string // ISO date string, auto-set when status becomes 'Emailed'
+  emailedAt?: string
   notes?: string
 }
 
@@ -50,7 +67,7 @@ export interface TrackerState {
   profileSetup: boolean
 }
 
-export type AIMode = 'research' | 'email' | 'coach' | 'interview' | 'resume'
+export type AIMode = 'research' | 'email' | 'coach' | 'interview' | 'resume' | 'pitch'
 
 export interface AIContext {
   mode: AIMode

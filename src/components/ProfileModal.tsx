@@ -223,7 +223,7 @@ export default function ProfileModal({ isOpen, profile, onSave }: Props) {
           {/* ── API Key ── */}
           <div
             className="rounded-xl p-4 flex flex-col gap-3"
-            style={{ background: 'var(--ink)', border: '1px solid rgba(255,255,255,0.08)' }}
+            style={{ background: '#0D0B1E', border: '1px solid rgba(139,92,246,0.30)' }}
           >
             <div className="flex items-center gap-2">
               <span style={{ fontSize: 16 }}>🔑</span>
@@ -313,7 +313,7 @@ export default function ProfileModal({ isOpen, profile, onSave }: Props) {
                   </div>
                   <div
                     className="rounded-lg px-4 py-1.5 text-xs font-medium"
-                    style={{ background: 'var(--ink)', color: 'var(--bg)', fontFamily: 'var(--font-space-grotesk)' }}
+                    style={{ background: 'var(--accent)', color: '#fff', fontFamily: 'var(--font-space-grotesk)' }}
                   >
                     Browse file
                   </div>
@@ -448,7 +448,8 @@ export default function ProfileModal({ isOpen, profile, onSave }: Props) {
             onClick={() => onSave(form)}
             className="px-6 py-2.5 rounded-xl text-sm font-semibold"
             style={{
-              background: 'var(--ink)', color: 'var(--bg)',
+              background: 'linear-gradient(135deg, var(--accent) 0%, var(--gold) 100%)',
+              color: '#fff',
               fontFamily: 'var(--font-space-grotesk)', border: 'none', cursor: 'pointer',
             }}
           >
