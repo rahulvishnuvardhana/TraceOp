@@ -241,6 +241,9 @@ export default function ProfessorCard({ contact: c, onClose, onUpdate, profile }
   const hiring = HIRING_CFG[c.isHiring ?? 'unknown']
   const [pitchLoading, setPitchLoading] = useState(false)
   const [pitchError, setPitchError] = useState<string | null>(null)
+  const [discoveryLoading, setDiscoveryLoading] = useState(false)
+  const [discoveryError, setDiscoveryError] = useState<string | null>(null)
+  const [discoveryNote, setDiscoveryNote] = useState<string | null>(null)
 
   function patch<K extends keyof Contact>(key: K, val: Contact[K]) {
     onUpdate({ [key]: val } as Partial<Contact>)
@@ -278,6 +281,47 @@ export default function ProfessorCard({ contact: c, onClose, onUpdate, profile }
       setPitchError((e as Error).message)
     } finally {
       setPitchLoading(false)
+    }
+  }
+
+  async function pullResearchDiscovery() {
+    if (!c.name.trim()) {
+      setDiscoveryError('Add the professor\'s name first.')
+      return
+    }
+    setDiscoveryLoading(true)
+    setDiscoveryError(null)
+    setDiscoveryNote(null)
+    try {
+      const res = await fetch('/api/research-profile', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: c.name }),
+      })
+      const data = await res.json()
+      if (!res.ok || !data.matched) {
+        throw new Error(data.error ?? `No OpenAlex record found for "${c.name}"`)
+      }
+
+      const existingTitles = new Set(c.recentPapers.map(p => p.title.toLowerCase()))
+      const newPapers: Paper[] = (data.papers ?? []).filter((p: Paper) => !existingTitles.has(p.title.toLowerCase()))
+
+      onUpdate({
+        recentPapers: [...c.recentPapers, ...newPapers].slice(0, 10),
+        collaborators: (data.collaborators ?? []).join(', '),
+        citationStats: `${data.worksCount} works · ${data.citedByCount.toLocaleString()} citations`,
+        topicKeywords: (data.topics ?? []).join(', '),
+      })
+
+      setDiscoveryNote(
+        data.confidence === 'low'
+          ? `Matched "${data.authorName}" on OpenAlex — low confidence (no Northeastern affiliation found), verify this is the right person.`
+          : `Pulled from OpenAlex · ${newPapers.length} new paper${newPapers.length !== 1 ? 's' : ''} added`
+      )
+    } catch (e) {
+      setDiscoveryError((e as Error).message)
+    } finally {
+      setDiscoveryLoading(false)
     }
   }
 
@@ -516,6 +560,59 @@ export default function ProfessorCard({ contact: c, onClose, onUpdate, profile }
             >
               + Add paper
             </button>
+          </Section>
+
+          {/* Research Discovery — OpenAlex */}
+          <Section title="Research Discovery">
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10, gap: 10, flexWrap: 'wrap' }}>
+              <div style={{ fontSize: '11px', color: 'var(--ink-muted)' }}>
+                Pulls real grant-adjacent output data — publication count, citations, research topics, and frequent co-authors — from OpenAlex, a free open scholarly index.
+              </div>
+              <button
+                onClick={pullResearchDiscovery}
+                disabled={discoveryLoading}
+                style={{
+                  flexShrink: 0, padding: '5px 12px', borderRadius: 8, border: '1px solid rgba(139,92,246,0.35)',
+                  background: discoveryLoading ? 'var(--surface-alt)' : 'rgba(139,92,246,0.14)',
+                  color: 'var(--accent-bright)', fontSize: '11px', fontFamily: 'var(--font-ibm-plex-mono)',
+                  cursor: discoveryLoading ? 'default' : 'pointer', opacity: discoveryLoading ? 0.6 : 1, whiteSpace: 'nowrap',
+                }}
+              >
+                {discoveryLoading ? 'Fetching…' : '🔬 Pull from OpenAlex'}
+              </button>
+            </div>
+            {discoveryError && (
+              <div style={{ fontSize: '11px', color: 'var(--danger)', marginBottom: 8 }}>{discoveryError}</div>
+            )}
+            {discoveryNote && (
+              <div style={{ fontSize: '11px', color: 'var(--accent-bright)', marginBottom: 8 }}>{discoveryNote}</div>
+            )}
+            {c.citationStats && (
+              <div style={{ fontSize: '12px', color: 'var(--ink)', marginBottom: 6, fontFamily: 'var(--font-ibm-plex-mono)' }}>
+                {c.citationStats}
+              </div>
+            )}
+            {c.topicKeywords && (
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
+                {c.topicKeywords.split(',').map(t => t.trim()).filter(Boolean).map((topic, i) => (
+                  <span
+                    key={i}
+                    style={{
+                      padding: '2px 9px', borderRadius: 999, background: 'var(--accent-soft)',
+                      color: 'var(--accent-bright)', fontSize: '10px', fontFamily: 'var(--font-ibm-plex-mono)',
+                    }}
+                  >
+                    {topic}
+                  </span>
+                ))}
+              </div>
+            )}
+            <EditableField
+              label="Frequent collaborators (from co-authored papers)"
+              value={c.collaborators}
+              onChange={v => patch('collaborators', v)}
+              placeholder="Auto-fills after pulling from OpenAlex"
+            />
           </Section>
 
           {/* Pitch Angle */}

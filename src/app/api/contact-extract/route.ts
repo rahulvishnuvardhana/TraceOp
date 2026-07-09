@@ -380,6 +380,18 @@ export async function POST(request: Request) {
     .slice(0, 5)
     .map((p: Paper) => ({ title: p.title, url: typeof p.url === 'string' ? p.url : '', year: p.year || undefined }))
 
+  // The page the user pasted IS the faculty page — don't let the model guess at some other
+  // link on the page (e.g. an Academic Analytics profile, a department directory, etc.)
+  if (targetUrl) {
+    extracted.facultyPage = targetUrl
+  }
+
+  // Reject hallucinated Google Scholar links — only accept a real profile URL
+  // (the bare homepage or a search page is a common hallucination when the text just says "Google Scholar")
+  if (typeof extracted.googleScholar === 'string' && !/scholar\.google\.[a-z.]+\/citations\?[^\s)]*\buser=/i.test(extracted.googleScholar)) {
+    extracted.googleScholar = null
+  }
+
   // Step 2: If GitHub not in text, search + cross-verify
   if (!extracted.githubUrl && extracted.name) {
     const prof: ProfInfo = {

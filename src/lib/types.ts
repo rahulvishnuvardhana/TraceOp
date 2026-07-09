@@ -31,6 +31,10 @@ export interface Contact {
   isHiring: 'yes' | 'maybe' | 'no' | 'unknown'
   hiringNote: string
   pitchAngle: string
+  // Research Discovery — pulled from OpenAlex (open, sanctioned academic data, not scraped)
+  collaborators: string
+  citationStats: string
+  topicKeywords: string
   status: ContactStatus
   emailedAt?: string
   notes?: string

@@ -111,6 +111,7 @@ function loadState(): TrackerState | null {
         linkedinUrl: '', googleScholar: '', facultyPage: '',
         labName: '', labWebsite: '', researchSummary: '',
         isHiring: 'unknown' as const, hiringNote: '', pitchAngle: '',
+        collaborators: '', citationStats: '', topicKeywords: '',
         ...(c as object),
       } as import('./types').Contact
       merged.recentPapers = coercePapers((c as { recentPapers?: unknown })?.recentPapers)
@@ -179,6 +180,7 @@ export function useTrackerState() {
           linkedinUrl: '', googleScholar: '', facultyPage: '',
           labName: '', labWebsite: '', researchSummary: '', recentPapers: [],
           isHiring: 'unknown' as const, hiringNote: '', pitchAngle: '',
+          collaborators: '', citationStats: '', topicKeywords: '',
           status: 'Not contacted',
         },
       ],
