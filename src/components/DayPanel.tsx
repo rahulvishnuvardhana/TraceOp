@@ -90,9 +90,9 @@ export default function DayPanel({
                 letterSpacing: '0.08em',
                 padding: '2px 8px',
                 borderRadius: 999,
-                background: 'rgba(139,92,246,0.12)',
+                background: 'var(--accent-soft)',
                 color: 'var(--accent-bright)',
-                border: '1px solid rgba(139,92,246,0.25)',
+                border: '1px solid rgba(47,224,138,0.25)',
               }}
             >
               TODAY
@@ -193,7 +193,7 @@ export default function DayPanel({
                     color: 'var(--accent-bright)',
                     fontFamily: 'var(--font-ibm-plex-mono)',
                     fontSize: '10px',
-                    border: '1px solid rgba(139,92,246,0.2)',
+                    border: '1px solid rgba(47,224,138,0.2)',
                   }}
                 >
                   AI
@@ -233,8 +233,8 @@ export default function DayPanel({
             }}
             onFocus={e => {
               const el = e.currentTarget
-              el.style.borderColor = 'rgba(139,92,246,0.4)'
-              el.style.boxShadow = '0 0 0 2px rgba(139,92,246,0.1)'
+              el.style.borderColor = 'rgba(47,224,138,0.4)'
+              el.style.boxShadow = '0 0 0 2px rgba(47,224,138,0.1)'
             }}
             onBlurCapture={e => {
               const el = e.currentTarget

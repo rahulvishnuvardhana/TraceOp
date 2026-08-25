@@ -1,0 +1,22 @@
+{
+	"folders": [
+		{
+			"path": "."
+		},
+		{
+			"path": "../FCE_project"
+		},
+		{
+			"path": "../portfolio"
+		},
+		{
+			"path": "../Jag"
+		},
+		{
+			"path": "../JusTrace"
+		}
+	],
+	"settings": {
+		"powershell.cwd": "JusTrace"
+	}
+}

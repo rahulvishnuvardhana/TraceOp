@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import type { TrackerState, UserProfile, DayData, Paper } from './types'
 import { TOTAL_DAYS, DEFAULT_TASKS, generateId } from './utils'
+import { toUserProfile } from './verifiedProfile'
 
 // Older saves stored recentPapers as a single "• Title (Year)" string — convert to Paper[]
 function coercePapers(val: unknown): Paper[] {
@@ -37,6 +38,7 @@ function emptyProfile(): UserProfile {
     githubUrl: '',
     resumeHighlights: '',
     extraContext: '',
+    followUpThresholdDays: 7,
   }
 }
 
@@ -54,8 +56,9 @@ export function defaultState(): TrackerState {
     viewDay: 1,
     days: defaultDays(),
     contacts: [],
-    profile: emptyProfile(),
-    profileSetup: false,
+    // Seed the verified profile so the copilot uses real facts from first run.
+    profile: toUserProfile(),
+    profileSetup: true,
   }
 }
 
@@ -112,9 +115,11 @@ function loadState(): TrackerState | null {
         labName: '', labWebsite: '', researchSummary: '',
         isHiring: 'unknown' as const, hiringNote: '', pitchAngle: '',
         collaborators: '', citationStats: '', topicKeywords: '',
+        grants: [] as import('./types').Grant[],
         ...(c as object),
       } as import('./types').Contact
       merged.recentPapers = coercePapers((c as { recentPapers?: unknown })?.recentPapers)
+      merged.grants = Array.isArray((c as { grants?: unknown })?.grants) ? (c as { grants: import('./types').Grant[] }).grants : []
       return merged
     })
 
@@ -180,7 +185,7 @@ export function useTrackerState() {
           linkedinUrl: '', googleScholar: '', facultyPage: '',
           labName: '', labWebsite: '', researchSummary: '', recentPapers: [],
           isHiring: 'unknown' as const, hiringNote: '', pitchAngle: '',
-          collaborators: '', citationStats: '', topicKeywords: '',
+          collaborators: '', citationStats: '', topicKeywords: '', grants: [],
           status: 'Not contacted',
         },
       ],

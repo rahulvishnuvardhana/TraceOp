@@ -39,6 +39,9 @@ const EVENT_ICONS: Record<LogEventType, string> = {
   profile_saved: '◉',
   tracker_reset: '↺',
   session_start: '▶',
+  contact_merged: '⇄',
+  coop_added: '＋',
+  coop_status_changed: '→',
 }
 
 const EVENT_COLORS: Record<LogEventType, string> = {
@@ -52,6 +55,9 @@ const EVENT_COLORS: Record<LogEventType, string> = {
   profile_saved: 'var(--ink-soft)',
   tracker_reset: 'var(--danger)',
   session_start: 'var(--done)',
+  contact_merged: 'var(--accent)',
+  coop_added: 'var(--accent)',
+  coop_status_changed: 'var(--accent)',
 }
 
 export function describeEvent(entry: LogEntry): string {
@@ -66,6 +72,9 @@ export function describeEvent(entry: LogEntry): string {
     case 'profile_saved':  return 'Profile updated'
     case 'tracker_reset':  return 'Tracker reset — all data cleared'
     case 'session_start':  return 'Session started'
+    case 'contact_merged': return `Merged duplicate: ${entry.contact ?? 'unnamed'}`
+    case 'coop_added':      return `Co-op job added${entry.contact ? ` — ${entry.contact}` : ''}`
+    case 'coop_status_changed': return `${entry.contact ?? 'Co-op job'}: ${entry.from} → ${entry.to}`
     default:               return entry.type
   }
 }
@@ -79,8 +88,9 @@ function truncate(s: string, len: number) {
 
 function modeLabel(mode?: string) {
   const map: Record<string, string> = {
-    research: 'Research brief', email: 'Email draft',
+    research: 'Research brief', email: 'Email draft', pitch: 'Pitch angle',
     interview: 'Interview prep', coach: 'Task coaching', resume: 'Resume advice',
+    followup: 'Follow-up draft', ask: 'Professor Q&A',
   }
   return map[mode ?? ''] ?? 'AI response'
 }

@@ -23,10 +23,12 @@ interface OpenAlexAuthor {
 interface OpenAlexWork {
   display_name: string
   publication_year: number | null
+  publication_date: string | null
   doi: string | null
   primary_location?: { landing_page_url?: string | null }
   open_access?: { oa_url?: string | null }
   authorships?: Array<{ author: { display_name: string } }>
+  topics?: Array<{ display_name: string }>
 }
 
 async function fetchJson<T>(url: string, timeoutMs = 8000): Promise<T | null> {
@@ -80,26 +82,30 @@ export async function POST(request: Request) {
   const { author, confidence } = picked
   const authorId = author.id.split('/').pop()
 
+  // Sort by recency, not lifetime citation count — a "recent papers" / "current research" feature
+  // should reflect what the professor is working on NOW, not their all-time greatest hits
   const works = await fetchJson<{ results: OpenAlexWork[] }>(
-    `${OPENALEX_BASE}/works?filter=authorships.author.id:${authorId}&sort=cited_by_count:desc&per-page=15`
+    `${OPENALEX_BASE}/works?filter=authorships.author.id:${authorId}&sort=publication_date:desc&per-page=25`
   )
   const rawWorks = works?.results ?? []
 
   // OpenAlex often double-indexes preprint + published versions of the same title — dedupe by title
   const seenTitles = new Set<string>()
   const papers: Paper[] = []
+  const dedupedWorks: OpenAlexWork[] = []
   for (const w of rawWorks) {
     const title = w.display_name?.trim()
     if (!title || seenTitles.has(title.toLowerCase())) continue
     seenTitles.add(title.toLowerCase())
+    dedupedWorks.push(w)
     const url = w.doi || w.primary_location?.landing_page_url || w.open_access?.oa_url || ''
     papers.push({ title, url, year: w.publication_year ? String(w.publication_year) : undefined })
     if (papers.length >= 6) break
   }
 
-  // Frequent co-authors across those works = real collaborators, not guessed
+  // Frequent co-authors across recent works = real, current collaborators
   const coauthorCounts = new Map<string, number>()
-  for (const w of rawWorks) {
+  for (const w of dedupedWorks) {
     for (const a of w.authorships ?? []) {
       const coName = a.author?.display_name
       if (!coName || coName === author.display_name) continue
@@ -111,7 +117,18 @@ export async function POST(request: Request) {
     .slice(0, 6)
     .map(([n]) => n)
 
-  const topics = (author.topics ?? []).slice(0, 6).map(t => t.display_name)
+  // Derive topics from recent papers, not the lifetime author-level aggregate — the lifetime
+  // aggregate gets skewed by one highly-cited outlier collaboration outside the professor's core area
+  const topicCounts = new Map<string, number>()
+  for (const w of dedupedWorks) {
+    for (const t of w.topics ?? []) {
+      if (!t.display_name) continue
+      topicCounts.set(t.display_name, (topicCounts.get(t.display_name) ?? 0) + 1)
+    }
+  }
+  const topics = topicCounts.size
+    ? [...topicCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([n]) => n)
+    : (author.topics ?? []).slice(0, 6).map(t => t.display_name)
 
   return Response.json({
     matched: true,

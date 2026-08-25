@@ -1,13 +1,17 @@
 'use client'
 
 import { useState } from 'react'
-import type { Contact, Paper, UserProfile } from '@/lib/types'
+import type { Contact, Paper, Grant, UserProfile } from '@/lib/types'
+import { findOverlaps } from '@/lib/overlap'
+import FitReadiness from './FitReadiness'
 
 interface Props {
   contact: Contact
   onClose: () => void
   onUpdate: (patch: Partial<Contact>) => void
   profile: UserProfile
+  allContacts?: Contact[]
+  onTailorResume?: (contact: Contact) => void
 }
 
 const HIRING_CFG = {
@@ -237,13 +241,59 @@ function PaperRow({
   )
 }
 
-export default function ProfessorCard({ contact: c, onClose, onUpdate, profile }: Props) {
+const AGENCY_COLOR: Record<string, string> = {
+  NSF: '#2563EB',
+}
+
+function GrantRow({ grant }: { grant: Grant }) {
+  const color = AGENCY_COLOR[grant.agency] ?? '#7C3AED'
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6, padding: '6px 8px', borderRadius: 6, background: 'var(--surface-alt)', border: '1px solid var(--line-strong)' }}>
+      <span
+        style={{
+          flexShrink: 0, padding: '2px 8px', borderRadius: 999, fontSize: '10px', fontWeight: 700,
+          fontFamily: 'var(--font-ibm-plex-mono)', color: '#fff', background: color,
+        }}
+      >
+        {grant.agency}
+      </span>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ fontSize: '12px', color: 'var(--ink)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          {grant.title}
+        </div>
+        <div style={{ fontSize: '10px', color: 'var(--ink-muted)', fontFamily: 'var(--font-ibm-plex-mono)' }}>
+          {[grant.amount, [grant.startDate, grant.endDate].filter(Boolean).join(' – ')].filter(Boolean).join(' · ')}
+        </div>
+      </div>
+      {grant.url && (
+        <a
+          href={grant.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          title="Open grant record"
+          style={{
+            flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
+            width: 24, height: 24, borderRadius: 6, border: '1px solid var(--accent)',
+            color: 'var(--accent-bright)', background: 'var(--accent-soft)', textDecoration: 'none', fontSize: '11px',
+          }}
+        >
+          ↗
+        </a>
+      )}
+    </div>
+  )
+}
+
+export default function ProfessorCard({ contact: c, onClose, onUpdate, profile, allContacts = [], onTailorResume }: Props) {
   const hiring = HIRING_CFG[c.isHiring ?? 'unknown']
   const [pitchLoading, setPitchLoading] = useState(false)
   const [pitchError, setPitchError] = useState<string | null>(null)
   const [discoveryLoading, setDiscoveryLoading] = useState(false)
   const [discoveryError, setDiscoveryError] = useState<string | null>(null)
   const [discoveryNote, setDiscoveryNote] = useState<string | null>(null)
+  const [grantsLoading, setGrantsLoading] = useState(false)
+  const [grantsError, setGrantsError] = useState<string | null>(null)
+  const [grantsNote, setGrantsNote] = useState<string | null>(null)
 
   function patch<K extends keyof Contact>(key: K, val: Contact[K]) {
     onUpdate({ [key]: val } as Partial<Contact>)
@@ -325,6 +375,39 @@ export default function ProfessorCard({ contact: c, onClose, onUpdate, profile }
     }
   }
 
+  async function pullGrants() {
+    if (!c.name.trim()) {
+      setGrantsError('Add the professor\'s name first.')
+      return
+    }
+    setGrantsLoading(true)
+    setGrantsError(null)
+    setGrantsNote(null)
+    try {
+      const res = await fetch('/api/grants', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: c.name }),
+      })
+      const data = await res.json()
+      if (!res.ok || !data.matched) {
+        throw new Error(data.error ?? `No NSF or NIH grants found for "${c.name}"`)
+      }
+
+      const existingTitles = new Set((c.grants ?? []).map(g => g.title.toLowerCase()))
+      const newGrants: Grant[] = (data.grants ?? []).filter((g: Grant) => !existingTitles.has(g.title.toLowerCase()))
+
+      onUpdate({ grants: [...(c.grants ?? []), ...newGrants].slice(0, 15) })
+      setGrantsNote(`Pulled from NSF + NIH · ${newGrants.length} new grant${newGrants.length !== 1 ? 's' : ''} added`)
+    } catch (e) {
+      setGrantsError((e as Error).message)
+    } finally {
+      setGrantsLoading(false)
+    }
+  }
+
+  const overlaps = findOverlaps(c, allContacts)
+
   const initials = c.name
     .split(/\s+/)
     .filter(Boolean)
@@ -357,9 +440,9 @@ export default function ProfessorCard({ contact: c, onClose, onUpdate, profile }
           display: 'flex',
           flexDirection: 'column',
           borderRadius: 20,
-          border: '1px solid rgba(139,92,246,0.30)',
+          border: '1px solid rgba(47,224,138,0.30)',
           background: '#0A0918',
-          boxShadow: '0 0 60px rgba(139,92,246,0.18), 0 24px 64px rgba(0,0,0,0.7)',
+          boxShadow: '0 0 60px rgba(47,224,138,0.18), 0 24px 64px rgba(0,0,0,0.7)',
           overflow: 'hidden',
         }}
       >
@@ -368,7 +451,7 @@ export default function ProfessorCard({ contact: c, onClose, onUpdate, profile }
           style={{
             padding: '20px 24px',
             background: 'linear-gradient(135deg, #0D0B1E 0%, #130A2A 100%)',
-            borderBottom: '1px solid rgba(139,92,246,0.20)',
+            borderBottom: '1px solid rgba(47,224,138,0.20)',
             flexShrink: 0,
           }}
         >
@@ -388,7 +471,7 @@ export default function ProfessorCard({ contact: c, onClose, onUpdate, profile }
                 fontSize: '18px',
                 color: '#fff',
                 flexShrink: 0,
-                boxShadow: '0 0 16px rgba(139,92,246,0.25)',
+                boxShadow: '0 0 16px rgba(47,224,138,0.25)',
               }}
             >
               {initials || '?'}
@@ -494,6 +577,11 @@ export default function ProfessorCard({ contact: c, onClose, onUpdate, profile }
             gap: 22,
           }}
         >
+          {/* Fit & Readiness — the quick analysis to do before reaching out */}
+          <Section title="Fit & Readiness">
+            <FitReadiness contact={c} profile={profile} />
+          </Section>
+
           {/* Research Summary */}
           <Section title="Research Summary">
             <EditableField
@@ -572,8 +660,8 @@ export default function ProfessorCard({ contact: c, onClose, onUpdate, profile }
                 onClick={pullResearchDiscovery}
                 disabled={discoveryLoading}
                 style={{
-                  flexShrink: 0, padding: '5px 12px', borderRadius: 8, border: '1px solid rgba(139,92,246,0.35)',
-                  background: discoveryLoading ? 'var(--surface-alt)' : 'rgba(139,92,246,0.14)',
+                  flexShrink: 0, padding: '5px 12px', borderRadius: 8, border: '1px solid rgba(47,224,138,0.35)',
+                  background: discoveryLoading ? 'var(--surface-alt)' : 'var(--line)',
                   color: 'var(--accent-bright)', fontSize: '11px', fontFamily: 'var(--font-ibm-plex-mono)',
                   cursor: discoveryLoading ? 'default' : 'pointer', opacity: discoveryLoading ? 0.6 : 1, whiteSpace: 'nowrap',
                 }}
@@ -613,17 +701,74 @@ export default function ProfessorCard({ contact: c, onClose, onUpdate, profile }
               onChange={v => patch('collaborators', v)}
               placeholder="Auto-fills after pulling from OpenAlex"
             />
+            {overlaps.map(({ contact: other, sharedCollaborator }) => (
+              <div
+                key={other.id}
+                style={{
+                  marginTop: 6, padding: '8px 10px', borderRadius: 8,
+                  background: 'var(--accent-soft)', border: '1px solid var(--line-strong)',
+                  fontSize: '11px', color: 'var(--ink)', lineHeight: 1.5,
+                }}
+              >
+                🤝 You&apos;re also tracking <strong>{other.name}</strong>, who has collaborated with {sharedCollaborator} — consider asking for an introduction.
+              </div>
+            ))}
+          </Section>
+
+          {/* Grants */}
+          <Section title="Grants">
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10, gap: 10, flexWrap: 'wrap' }}>
+              <div style={{ fontSize: '11px', color: 'var(--ink-muted)' }}>
+                Pulls active/recent funded awards from NSF Award Search and NIH RePORTER — free, official government data.
+              </div>
+              <button
+                onClick={pullGrants}
+                disabled={grantsLoading}
+                style={{
+                  flexShrink: 0, padding: '5px 12px', borderRadius: 8, border: '1px solid rgba(47,224,138,0.35)',
+                  background: grantsLoading ? 'var(--surface-alt)' : 'var(--line)',
+                  color: 'var(--accent-bright)', fontSize: '11px', fontFamily: 'var(--font-ibm-plex-mono)',
+                  cursor: grantsLoading ? 'default' : 'pointer', opacity: grantsLoading ? 0.6 : 1, whiteSpace: 'nowrap',
+                }}
+              >
+                {grantsLoading ? 'Fetching…' : '💰 Pull Grants (NSF + NIH)'}
+              </button>
+            </div>
+            {grantsError && (
+              <div style={{ fontSize: '11px', color: 'var(--danger)', marginBottom: 8 }}>{grantsError}</div>
+            )}
+            {grantsNote && (
+              <div style={{ fontSize: '11px', color: 'var(--accent-bright)', marginBottom: 8 }}>{grantsNote}</div>
+            )}
+            {(!c.grants || c.grants.length === 0) && !grantsError && (
+              <div style={{ fontSize: '12px', color: 'var(--ink-muted)', fontStyle: 'italic' }}>
+                No grants pulled yet.
+              </div>
+            )}
+            {(c.grants ?? []).map((g, i) => <GrantRow key={i} grant={g} />)}
           </Section>
 
           {/* Pitch Angle */}
           <Section title="Pitch Angle for You">
-            <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 8 }}>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginBottom: 8, flexWrap: 'wrap' }}>
+              {onTailorResume && (
+                <button
+                  onClick={() => onTailorResume(c)}
+                  style={{
+                    padding: '5px 12px', borderRadius: 8, border: '1px solid var(--line-strong)',
+                    background: 'var(--surface-alt)', color: 'var(--ink)', fontSize: '11px', fontFamily: 'var(--font-ibm-plex-mono)',
+                    cursor: 'pointer',
+                  }}
+                >
+                  📄 Tailor Resume
+                </button>
+              )}
               <button
                 onClick={generatePitch}
                 disabled={pitchLoading}
                 style={{
-                  padding: '5px 12px', borderRadius: 8, border: '1px solid rgba(139,92,246,0.35)',
-                  background: pitchLoading ? 'var(--surface-alt)' : 'rgba(139,92,246,0.14)',
+                  padding: '5px 12px', borderRadius: 8, border: '1px solid rgba(47,224,138,0.35)',
+                  background: pitchLoading ? 'var(--surface-alt)' : 'var(--line)',
                   color: 'var(--accent-bright)', fontSize: '11px', fontFamily: 'var(--font-ibm-plex-mono)',
                   cursor: pitchLoading ? 'default' : 'pointer', opacity: pitchLoading ? 0.6 : 1,
                 }}

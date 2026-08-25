@@ -1,56 +1,56 @@
 @import "tailwindcss";
 
 :root {
-  /* ── Base palette: Vibranium / Black Panther ── */
-  --bg:           #07070F;
-  --surface:      #0D0D1E;
-  --surface-alt:  #14142A;
-  --surface-hover:#1C1C38;
-  --surface-high: #1E1E3F;
+  /* ── Base palette: Neon-green on black ── */
+  --bg:           #06090A;
+  --surface:      #0D1311;
+  --surface-alt:  #131B18;
+  --surface-hover:#182420;
+  --surface-high: #1B2823;
 
-  --ink:          #E2E8F0;
-  --ink-soft:     #94A3B8;
-  --ink-muted:    #475569;
+  --ink:          #E6EDEA;
+  --ink-soft:     #8FA39A;
+  --ink-muted:    #55625B;
 
-  /* Vibranium purple */
-  --accent:       #8B5CF6;
-  --accent-bright:#A78BFA;
-  --accent-dim:   #6D28D9;
-  --accent-soft:  rgba(139, 92, 246, 0.12);
-  --accent-glow:  rgba(139, 92, 246, 0.25);
+  /* Neon green accent */
+  --accent:       #2FE08A;
+  --accent-bright:#5CF0A8;
+  --accent-dim:   #16A34A;
+  --accent-soft:  rgba(47, 224, 138, 0.12);
+  --accent-glow:  rgba(47, 224, 138, 0.22);
 
-  /* Wakandan gold */
-  --gold:         #F59E0B;
-  --gold-bright:  #FCD34D;
-  --gold-soft:    rgba(245, 158, 11, 0.12);
-  --gold-glow:    rgba(245, 158, 11, 0.20);
+  /* Amber — secondary highlight (warnings, gold accents), toned for the dark green theme */
+  --gold:         #F5B34B;
+  --gold-bright:  #FCD98A;
+  --gold-soft:    rgba(245, 179, 75, 0.12);
+  --gold-glow:    rgba(245, 179, 75, 0.16);
 
   /* Semantic */
-  --done:         #10B981;
-  --done-soft:    rgba(16, 185, 129, 0.12);
-  --danger:       #EF4444;
-  --danger-soft:  rgba(239, 68, 68, 0.12);
+  --done:         #2FE08A;
+  --done-soft:    rgba(47, 224, 138, 0.12);
+  --danger:       #F2555A;
+  --danger-soft:  rgba(242, 85, 90, 0.12);
 
   /* Borders */
-  --line:         rgba(139, 92, 246, 0.15);
-  --line-strong:  rgba(139, 92, 246, 0.30);
-  --line-gold:    rgba(245, 158, 11, 0.25);
+  --line:         rgba(47, 224, 138, 0.14);
+  --line-strong:  rgba(47, 224, 138, 0.28);
+  --line-gold:    rgba(245, 179, 75, 0.22);
 
-  /* Status semantic — dark-theme calibrated */
+  /* Status semantic — distinct hues, dark-calibrated, deconflicted from the green accent */
   --s-none:       #64748B; --s-none-bg:       rgba(100,116,139,0.15);
-  --s-emailed:    #60A5FA; --s-emailed-bg:    rgba(37,99,235,0.15);
-  --s-followed:   #FBBF24; --s-followed-bg:   rgba(245,158,11,0.15);
-  --s-responded:  #A78BFA; --s-responded-bg:  rgba(139,92,246,0.15);
-  --s-interview:  #34D399; --s-interview-bg:  rgba(52,211,153,0.12);
-  --s-offer:      #4ADE80; --s-offer-bg:      rgba(74,222,128,0.12);
-  --s-declined:   #F87171; --s-declined-bg:   rgba(248,113,113,0.12);
+  --s-emailed:    #38BDF8; --s-emailed-bg:    rgba(56,189,248,0.14);
+  --s-followed:   #FBBF24; --s-followed-bg:   rgba(251,191,36,0.14);
+  --s-responded:  #A78BFA; --s-responded-bg:  rgba(167,139,250,0.14);
+  --s-interview:  #2DD4BF; --s-interview-bg:  rgba(45,212,191,0.14);
+  --s-offer:      #4ADE80; --s-offer-bg:      rgba(74,222,128,0.14);
+  --s-declined:   #F87171; --s-declined-bg:   rgba(248,113,113,0.14);
 
-  /* Shadows — glow-style for dark theme */
-  --shadow-sm:  0 1px 3px rgba(0,0,0,0.4), 0 0 0 1px rgba(139,92,246,0.08);
-  --shadow-md:  0 4px 16px rgba(0,0,0,0.5), 0 0 0 1px rgba(139,92,246,0.12);
-  --shadow-lg:  0 8px 32px rgba(0,0,0,0.6), 0 0 24px rgba(139,92,246,0.12);
-  --glow-accent: 0 0 20px rgba(139,92,246,0.35), 0 0 60px rgba(139,92,246,0.12);
-  --glow-gold:   0 0 20px rgba(245,158,11,0.30), 0 0 60px rgba(245,158,11,0.10);
+  /* Shadows — restrained green ring */
+  --shadow-sm:  0 1px 3px rgba(0,0,0,0.5), 0 0 0 1px rgba(47,224,138,0.06);
+  --shadow-md:  0 4px 16px rgba(0,0,0,0.55), 0 0 0 1px rgba(47,224,138,0.10);
+  --shadow-lg:  0 8px 32px rgba(0,0,0,0.6), 0 0 0 1px rgba(47,224,138,0.12);
+  --glow-accent: 0 0 0 1px rgba(47,224,138,0.20), 0 0 18px rgba(47,224,138,0.12);
+  --glow-gold:   0 0 0 1px rgba(245,179,75,0.20), 0 0 16px rgba(245,179,75,0.10);
 }
 
 @theme inline {
@@ -79,20 +79,19 @@ body {
 }
 
 /* ── Dot-grid background pattern ── */
-.grid-bg {
-  background-image:
-    radial-gradient(circle, rgba(139,92,246,0.18) 1px, transparent 1px);
-  background-size: 28px 28px;
-}
+/* decorative dot-grid removed (craft-floor: reserve grids for canvas/measurement surfaces) */
 
 /* ── Scrollbar ── */
 ::-webkit-scrollbar { width: 5px; height: 5px; }
 ::-webkit-scrollbar-track { background: var(--surface); }
-::-webkit-scrollbar-thumb { background: rgba(139,92,246,0.35); border-radius: 4px; }
+::-webkit-scrollbar-thumb { background: rgba(47,224,138,0.35); border-radius: 4px; }
 ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
 
 /* ── Focus ring ── */
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+
+/* ── Text selection (browser surface themed from the palette) ── */
+::selection { background: rgba(47,224,138,0.30); color: var(--ink); }
 
 /* ── AI output ── */
 .ai-output {
@@ -129,16 +128,16 @@ body {
 
 /* Vibranium pulse — rings radiating outward */
 @keyframes vibranium-pulse {
-  0%   { box-shadow: 0 0 0 0 rgba(139,92,246,0.45), 0 0 0 0 rgba(139,92,246,0.20); }
-  70%  { box-shadow: 0 0 0 10px rgba(139,92,246,0), 0 0 0 20px rgba(139,92,246,0); }
-  100% { box-shadow: 0 0 0 0 rgba(139,92,246,0), 0 0 0 0 rgba(139,92,246,0); }
+  0%   { box-shadow: 0 0 0 0 rgba(47,224,138,0.45), 0 0 0 0 rgba(47,224,138,0.20); }
+  70%  { box-shadow: 0 0 0 10px rgba(47,224,138,0), 0 0 0 20px rgba(47,224,138,0); }
+  100% { box-shadow: 0 0 0 0 rgba(47,224,138,0), 0 0 0 0 rgba(47,224,138,0); }
 }
 
 /* Gold pulse */
 @keyframes gold-pulse {
-  0%   { box-shadow: 0 0 0 0 rgba(245,158,11,0.45); }
-  70%  { box-shadow: 0 0 0 8px rgba(245,158,11,0); }
-  100% { box-shadow: 0 0 0 0 rgba(245,158,11,0); }
+  0%   { box-shadow: 0 0 0 0 rgba(245,179,75,0.45); }
+  70%  { box-shadow: 0 0 0 8px rgba(245,179,75,0); }
+  100% { box-shadow: 0 0 0 0 rgba(245,179,75,0); }
 }
 
 /* Spinner */
@@ -154,8 +153,8 @@ body {
 
 /* Glow breathe */
 @keyframes glow-breathe {
-  0%, 100% { box-shadow: 0 0 12px rgba(139,92,246,0.2), 0 0 0 1px rgba(139,92,246,0.15); }
-  50%       { box-shadow: 0 0 28px rgba(139,92,246,0.4), 0 0 0 1px rgba(139,92,246,0.30); }
+  0%, 100% { box-shadow: 0 0 12px rgba(47,224,138,0.2), 0 0 0 1px rgba(47,224,138,0.15); }
+  50%       { box-shadow: 0 0 28px rgba(47,224,138,0.4), 0 0 0 1px rgba(47,224,138,0.30); }
 }
 
 /* Status dot pulse */
@@ -173,7 +172,7 @@ body {
 .card-lift:hover {
   box-shadow: var(--glow-accent);
   transform: translateY(-2px);
-  border-color: rgba(139,92,246,0.35) !important;
+  border-color: rgba(47,224,138,0.35) !important;
 }
 
 /* Vibranium border glow */
@@ -183,35 +182,15 @@ body {
 }
 .vibranium-border:hover {
   border-color: var(--accent);
-  box-shadow: 0 0 16px rgba(139,92,246,0.2);
+  box-shadow: 0 0 16px rgba(47,224,138,0.2);
 }
 
 /* Gold text gradient */
-.gold-text {
-  background: linear-gradient(135deg, var(--gold) 0%, var(--gold-bright) 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
+/* Emphasis via solid color + weight, not gradient text (craft-floor) */
+.gold-text { color: var(--gold-bright); font-weight: 700; }
+.vibranium-text { color: var(--accent-bright); font-weight: 700; }
 
-/* Purple text gradient */
-.vibranium-text {
-  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-bright) 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-/* Dot grid overlay */
-.dot-grid::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-image: radial-gradient(circle, rgba(139,92,246,0.12) 1px, transparent 1px);
-  background-size: 24px 24px;
-  pointer-events: none;
-  border-radius: inherit;
-}
+/* dot-grid overlay removed (craft-floor: no decorative grid fields) */
 
 /* Glow dot (for status indicators) */
 .glow-dot {
@@ -231,3 +210,11 @@ body {
   letter-spacing: 0.04em;
   white-space: nowrap;
 }
+
+/* Four-state interactive button (default / hover / active / disabled) */
+.ui-btn {
+  transition: filter 0.15s ease, transform 0.05s ease, opacity 0.15s ease;
+}
+.ui-btn:hover:not(:disabled) { filter: brightness(1.08); }
+.ui-btn:active:not(:disabled) { transform: translateY(1px); }
+.ui-btn:disabled { opacity: 0.45; cursor: not-allowed; }

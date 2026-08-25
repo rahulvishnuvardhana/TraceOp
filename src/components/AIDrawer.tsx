@@ -3,10 +3,13 @@
 import { useState, useEffect, useRef } from 'react'
 import type { AIMode, AIContext, UserProfile } from '@/lib/types'
 import { appendLog } from '@/lib/log'
+import { defaultSubject, outlookWebComposeUrl, mailtoUrl } from '@/lib/outlook'
 
 const TABS: { mode: AIMode; label: string; needsContact: boolean }[] = [
   { mode: 'research', label: 'Research', needsContact: true },
   { mode: 'email', label: 'Email Draft', needsContact: true },
+  { mode: 'followup', label: 'Follow-up', needsContact: true },
+  { mode: 'ask', label: 'Ask', needsContact: true },
   { mode: 'interview', label: 'Interview Prep', needsContact: true },
   { mode: 'coach', label: 'Task Coach', needsContact: false },
   { mode: 'resume', label: 'Resume', needsContact: false },
@@ -15,10 +18,15 @@ const TABS: { mode: AIMode; label: string; needsContact: boolean }[] = [
 const CTA: Record<AIMode, string> = {
   research: 'Generate Research Brief',
   email: 'Draft Email',
+  followup: 'Draft Follow-up',
+  ask: 'Ask',
   interview: 'Prepare Me',
   coach: 'Get Coaching',
   resume: 'Tailor Resume',
   pitch: 'Generate Pitch',
+  coop: 'Assess',
+  coop_pitch: 'Pitch',
+  coop_resume: 'Tailor Resume',
 }
 
 interface Props {
@@ -27,15 +35,20 @@ interface Props {
   aiContext: AIContext | null
   profile: UserProfile
   onSaveNote?: (contactId: string, note: string) => void
+  onEmailSent?: (contactId: string) => void
 }
 
-export default function AIDrawer({ isOpen, onClose, aiContext, profile, onSaveNote }: Props) {
+export default function AIDrawer({ isOpen, onClose, aiContext, profile, onSaveNote, onEmailSent }: Props) {
   const [activeMode, setActiveMode] = useState<AIMode>('research')
   const [output, setOutput] = useState('')
   const [isStreaming, setIsStreaming] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
   const [saved, setSaved] = useState(false)
+  const [subject, setSubject] = useState('')
+  const [sentFlash, setSentFlash] = useState(false)
+  const [replyText, setReplyText] = useState('')
+  const [question, setQuestion] = useState('')
   const outputRef = useRef<HTMLDivElement>(null)
   const abortRef = useRef<AbortController | null>(null)
 
@@ -47,6 +60,13 @@ export default function AIDrawer({ isOpen, onClose, aiContext, profile, onSaveNo
       setError(null)
     }
   }, [aiContext])
+
+  // Prefill a norms-style subject line for the email / follow-up tabs
+  useEffect(() => {
+    const base = defaultSubject(aiContext?.contact?.area, profile.name)
+    if (activeMode === 'email') setSubject(base)
+    else if (activeMode === 'followup') setSubject(`Re: ${base}`)
+  }, [activeMode, aiContext?.contact?.area, aiContext?.contact?.id, profile.name])
 
   // Auto-scroll output
   useEffect(() => {
@@ -77,6 +97,8 @@ export default function AIDrawer({ isOpen, onClose, aiContext, profile, onSaveNo
         contact: aiContext?.contact,
         task: aiContext?.taskText,
         dayNumber: aiContext?.dayNumber,
+        replyText: activeMode === 'followup' ? replyText : undefined,
+        question: activeMode === 'ask' ? question : undefined,
         profile,
       }
 
@@ -134,6 +156,14 @@ export default function AIDrawer({ isOpen, onClose, aiContext, profile, onSaveNo
     onSaveNote(contactId, note)
     setSaved(true)
     setTimeout(() => setSaved(false), 2500)
+  }
+
+  function markSent() {
+    const contactId = aiContext?.contact?.id
+    if (!contactId) return
+    onEmailSent?.(contactId)
+    setSentFlash(true)
+    setTimeout(() => setSentFlash(false), 5000)
   }
 
   const contact = aiContext?.contact
@@ -237,6 +267,53 @@ export default function AIDrawer({ isOpen, onClose, aiContext, profile, onSaveNo
           <ContextSummary mode={activeMode} aiContext={aiContext} profile={profile} />
         </div>
 
+        {/* Mode-specific input: paste the professor's reply / type a question */}
+        {activeMode === 'followup' && (
+          <div className="px-5 pt-3 shrink-0">
+            <div
+              className="text-[10px] uppercase tracking-widest mb-1"
+              style={{ fontFamily: 'var(--font-ibm-plex-mono)', color: 'var(--ink-soft)' }}
+            >
+              Professor&apos;s reply — optional
+            </div>
+            <textarea
+              value={replyText}
+              onChange={e => setReplyText(e.target.value)}
+              rows={3}
+              placeholder="Paste their reply to respond in-thread (handles a &quot;no&quot; gracefully too). Leave empty for a polite nudge on a silent thread."
+              className="w-full px-2.5 py-2 rounded-lg text-sm resize-none"
+              style={{
+                background: 'var(--surface)',
+                border: '1px solid var(--line)',
+                color: 'var(--ink)',
+                fontFamily: 'var(--font-inter)',
+              }}
+            />
+          </div>
+        )}
+        {activeMode === 'ask' && (
+          <div className="px-5 pt-3 shrink-0">
+            <div
+              className="text-[10px] uppercase tracking-widest mb-1"
+              style={{ fontFamily: 'var(--font-ibm-plex-mono)', color: 'var(--ink-soft)' }}
+            >
+              Your question
+            </div>
+            <input
+              value={question}
+              onChange={e => setQuestion(e.target.value)}
+              placeholder="e.g. Is this professor likely hiring RAs? What should I emphasize?"
+              className="w-full px-2.5 py-2 rounded-lg text-sm"
+              style={{
+                background: 'var(--surface)',
+                border: '1px solid var(--line)',
+                color: 'var(--ink)',
+                fontFamily: 'var(--font-inter)',
+              }}
+            />
+          </div>
+        )}
+
         {/* Output area */}
         <div ref={outputRef} className="flex-1 overflow-y-auto px-5 py-4">
           {!output && !isStreaming && !error && (
@@ -277,6 +354,69 @@ export default function AIDrawer({ isOpen, onClose, aiContext, profile, onSaveNo
           )}
         </div>
 
+        {/* Send via Outlook — email + follow-up tabs, once a draft exists */}
+        {(activeMode === 'email' || activeMode === 'followup') && output && !isStreaming && aiContext?.contact?.email && (
+          <div
+            className="px-5 py-3 shrink-0"
+            style={{ borderTop: '1px solid var(--line)', background: 'var(--surface-alt)' }}
+          >
+            <div
+              className="text-[10px] uppercase tracking-widest mb-1"
+              style={{ fontFamily: 'var(--font-ibm-plex-mono)', color: 'var(--ink-soft)' }}
+            >
+              Subject
+            </div>
+            <input
+              value={subject}
+              onChange={e => setSubject(e.target.value)}
+              className="w-full px-2.5 py-2 rounded-lg text-sm mb-2"
+              style={{
+                background: 'var(--surface)',
+                border: '1px solid var(--line)',
+                color: 'var(--ink)',
+                fontFamily: 'var(--font-inter)',
+              }}
+            />
+            <div className="flex items-center gap-2">
+              <a
+                href={outlookWebComposeUrl(aiContext.contact.email, subject, output)}
+                target="_blank"
+                rel="noreferrer"
+                onClick={markSent}
+                className="flex-1 text-center py-2.5 rounded-lg text-sm font-medium"
+                style={{ background: 'var(--accent)', color: '#fff', fontFamily: 'var(--font-space-grotesk)' }}
+              >
+                ✉ Send via Outlook
+              </a>
+              <a
+                href={mailtoUrl(aiContext.contact.email, subject, output)}
+                onClick={markSent}
+                className="px-4 py-2.5 rounded-lg text-xs"
+                style={{
+                  background: 'var(--surface)',
+                  border: '1px solid var(--line)',
+                  color: 'var(--ink-soft)',
+                  fontFamily: 'var(--font-ibm-plex-mono)',
+                }}
+                title="Open in your default mail app instead"
+              >
+                Mail app
+              </a>
+            </div>
+            <div
+              className="text-[11px] mt-1.5"
+              style={{
+                color: sentFlash ? 'var(--done)' : 'var(--ink-muted)',
+                fontFamily: 'var(--font-ibm-plex-mono)',
+              }}
+            >
+              {sentFlash
+                ? `✓ Marked ${aiContext.contact.name || 'professor'} as Emailed — review in Outlook, then send.`
+                : `Opens a prefilled draft in your Outlook (${aiContext.contact.email}). Review, then hit send.`}
+            </div>
+          </div>
+        )}
+
         {/* Footer actions */}
         <div
           className="flex items-center gap-3 px-5 py-4 shrink-0"
@@ -314,10 +454,10 @@ export default function AIDrawer({ isOpen, onClose, aiContext, profile, onSaveNo
               onClick={saveToTracker}
               className="px-4 py-2.5 rounded-lg text-xs transition-colors"
               style={{
-                background: saved ? 'var(--done-soft)' : 'rgba(139,92,246,0.12)',
+                background: saved ? 'var(--done-soft)' : 'var(--accent-soft)',
                 color: saved ? 'var(--done)' : 'var(--accent-bright)',
                 fontFamily: 'var(--font-ibm-plex-mono)',
-                border: `1px solid ${saved ? 'rgba(16,185,129,0.3)' : 'rgba(139,92,246,0.25)'}`,
+                border: `1px solid ${saved ? 'rgba(16,185,129,0.3)' : 'rgba(47,224,138,0.25)'}`,
               }}
               title="Save this AI output to the professor's notes in the tracker"
             >

@@ -1,5 +1,5 @@
-import Tracker from '@/components/Tracker'
+import Overview from '@/components/dashboard/Overview'
 
 export default function Home() {
-  return <Tracker />
+  return <Overview />
 }

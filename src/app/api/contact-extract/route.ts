@@ -6,80 +6,58 @@ export const maxDuration = 30
 // Highest-capability Claude model — used for scraping/extraction and verification accuracy
 const SCRAPE_MODEL = 'claude-opus-4-8'
 
-/* ── URL fetching helpers ── */
+/* ── URL fetching helpers — powered by Firecrawl (handles JS-rendered pages, anti-bot, clean markdown) ── */
 
 function isUrl(s: string): boolean {
   return /^https?:\/\//i.test(s)
 }
 
-const PAGE_HEADERS = {
-  'User-Agent': 'Mozilla/5.0 (compatible; VelEye/1.0; research tool)',
-  'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-  'Accept-Language': 'en-US,en;q=0.5',
+interface FirecrawlResult {
+  markdown: string
+  links: string[]
 }
 
-async function fetchHtml(url: string, timeoutMs = 8000): Promise<string> {
+async function firecrawlScrape(url: string, firecrawlKey: string, timeoutMs = 12000): Promise<FirecrawlResult | null> {
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort(), timeoutMs)
   try {
-    const res = await fetch(url, { headers: PAGE_HEADERS, signal: ctrl.signal })
-    if (!res.ok) return ''
-    const ct = res.headers.get('content-type') ?? ''
-    if (!ct.includes('html') && !ct.includes('text')) return ''
-    return await res.text()
+    const res = await fetch('https://api.firecrawl.dev/v1/scrape', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${firecrawlKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ url, formats: ['markdown', 'links'] }),
+      signal: ctrl.signal,
+    })
+    if (!res.ok) return null
+    const json = await res.json()
+    if (!json.success || !json.data?.markdown) return null
+    return { markdown: json.data.markdown as string, links: (json.data.links as string[]) ?? [] }
   } catch {
-    return ''
+    return null
   } finally {
     clearTimeout(timer)
   }
 }
 
-function htmlToText(html: string, baseUrl?: string): string {
-  return html
-    .replace(/<script[\s\S]*?<\/script>/gi, '')
-    .replace(/<style[\s\S]*?<\/style>/gi, '')
-    .replace(/<nav[\s\S]*?<\/nav>/gi, '')
-    .replace(/<footer[\s\S]*?<\/footer>/gi, '')
-    .replace(/<header[\s\S]*?<\/header>/gi, '')
-    // Keep link targets inline as "label [url]" so the model can attach a URL to a paper/work title
-    .replace(/<a[^>]+href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi, (_m, href, inner) => {
-      const label = inner.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
-      if (!label || href.startsWith('mailto:') || href.startsWith('javascript:') || href.startsWith('#')) return label
-      let abs = href
-      if (baseUrl) {
-        try { abs = new URL(href, baseUrl).href } catch {}
-      }
-      return `${label} [${abs}]`
-    })
-    .replace(/<\/?(p|div|br|li|h[1-6]|tr|td|th|section|article)[^>]*>/gi, '\n')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&nbsp;/g, ' ')
-    .replace(/&#\d+;/g, ' ').replace(/&[a-z]+;/g, ' ')
-    .replace(/\s{3,}/g, '\n\n').trim()
-}
-
-function extractLinks(html: string, baseUrl: string): string[] {
+// Firecrawl's markdown already inlines links as [label](url) — Claude parses this natively,
+// so we only need to pick which linked pages are worth following, not re-attach anchor text.
+function pickLinksToFollow(links: string[], baseUrl: string): string[] {
   const base = new URL(baseUrl)
-  const seen = new Set<string>()
+  const seen = new Set<string>([base.href])
   const priority: string[] = []
   const secondary: string[] = []
 
-  const re = /<a[^>]+href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi
-  let m
-  while ((m = re.exec(html)) !== null) {
-    const href = m[1]
-    const anchorHtml = m[2] ?? ''
+  for (const href of links) {
     if (!href || href.startsWith('mailto:') || href.startsWith('javascript:')) continue
     let url: URL
     try { url = new URL(href, baseUrl) } catch { continue }
-    if (url.href === base.href) continue
     if (seen.has(url.href)) continue
     seen.add(url.href)
 
     const h = url.hostname
     const path = url.pathname.toLowerCase()
-    const anchor = anchorHtml.replace(/<[^>]+>/g, '').toLowerCase()
 
     // Known academic profile sites — always follow
     if (
@@ -92,32 +70,25 @@ function extractLinks(html: string, baseUrl: string): string[] {
       continue
     }
 
-    // Same domain — follow if path or anchor text looks relevant
+    // Same domain — follow if path looks relevant
     if (h === base.hostname || h.endsWith('.' + base.hostname)) {
-      const relevant =
-        /publication|paper|research|lab|group|project|cv|vitae|bio|people|member|team|work|talk|thesis/.test(path) ||
-        /publication|paper|research|lab|group|project|cv|bio/.test(anchor)
-      if (relevant) secondary.push(url.href)
+      if (/publication|paper|research|lab|group|project|cv|vitae|bio|people|member|team|work|talk|thesis/.test(path)) {
+        secondary.push(url.href)
+      }
     }
   }
   return [...priority, ...secondary]
 }
 
-async function buildTextFromUrl(url: string): Promise<{ text: string; pagesRead: number }> {
-  const primaryHtml = await fetchHtml(url, 10000)
-  if (!primaryHtml) return { text: '', pagesRead: 0 }
+async function buildTextFromUrl(url: string, firecrawlKey: string): Promise<{ text: string; pagesRead: number }> {
+  const primary = await firecrawlScrape(url, firecrawlKey, 15000)
+  if (!primary) return { text: '', pagesRead: 0 }
 
-  const primaryText = htmlToText(primaryHtml, url)
-  const links = extractLinks(primaryHtml, url)
+  const linksToFollow = pickLinksToFollow(primary.links, url).slice(0, 4)
+  const linked = await Promise.all(linksToFollow.map(l => firecrawlScrape(l, firecrawlKey, 8000)))
+  const linkedTexts = linked.filter((r): r is FirecrawlResult => !!r).map(r => r.markdown)
 
-  // Fetch up to 4 linked pages in parallel, 5 s each
-  const linkedPairs = links.slice(0, 4)
-  const linkedHtmls = await Promise.all(linkedPairs.map(l => fetchHtml(l, 5000)))
-  const linkedTexts = linkedPairs
-    .map((l, i) => (linkedHtmls[i] ? htmlToText(linkedHtmls[i], l) : ''))
-    .filter(Boolean)
-
-  const combined = [primaryText, ...linkedTexts].join('\n\n---\n\n').slice(0, 14000)
+  const combined = [primary.markdown, ...linkedTexts].join('\n\n---\n\n').slice(0, 14000)
   return { text: combined, pagesRead: 1 + linkedTexts.length }
 }
 
@@ -136,7 +107,7 @@ const EXTRACT_PROMPT = `You are a research assistant extracting professor intell
   "labName": "Name of their research lab or group (e.g. 'Distributed Intelligence Lab'). Or null.",
   "labWebsite": "Lab or group website URL if mentioned. Or null.",
   "researchSummary": "A precise 3-4 sentence summary of their research focus, main themes, and application domains. Write from the text — do NOT invent. Or null.",
-  "recentPapers": [{ "title": "Paper or project title, no year", "url": "The URL shown in brackets [like this] directly after the title/link in the source text, if present — else null", "year": "Year if visible, else null" }],
+  "recentPapers": [{ "title": "Paper or project title, no year", "url": "The URL from the markdown link — [title](url) — if the title/link is a markdown hyperlink in the source text, else null", "year": "Year if visible, else null" }],
   "isHiring": "Are they actively seeking RA/TA students? Return exactly one of: 'yes' | 'maybe' | 'no' | 'unknown'. Look for phrases like 'looking for students', 'positions available', 'not taking students', etc.",
   "hiringNote": "Exact quote or paraphrase about their hiring status (max 120 chars). Or null.",
   "university": "University/institution name. Or null.",
@@ -146,7 +117,7 @@ const EXTRACT_PROMPT = `You are a research assistant extracting professor intell
 Rules:
 - name: No titles, honorifics, or roles — just the human name
 - researchSummary: synthesize from the text; do NOT fabricate
-- recentPapers: up to 5 entries, only titles actually mentioned in the text. Only set "url" if a bracketed [URL] actually follows that title/link in the text — never guess or construct a URL. Return [] if none found.
+- recentPapers: up to 5 entries, only titles actually mentioned in the text. Only set "url" if that title appears as a markdown link [title](url) in the source text — never guess or construct a URL. Return [] if none found.
 - isHiring: default to 'unknown' unless the text gives a clear signal
 - Return raw JSON only, no markdown fences.`
 
@@ -319,7 +290,7 @@ async function findVerifiedGitHub(
 }
 
 export async function POST(request: Request) {
-  let body: { text?: string; url?: string; apiKey?: string }
+  let body: { text?: string; url?: string; apiKey?: string; firecrawlApiKey?: string }
   try {
     body = await request.json()
   } catch {
@@ -337,7 +308,13 @@ export async function POST(request: Request) {
   const targetUrl = body.url?.trim() || (isUrl(inputText) ? inputText : null)
 
   if (targetUrl) {
-    const result = await buildTextFromUrl(targetUrl)
+    // Falls back to a shared default key so Smart Paste's scraping step works with no setup —
+    // the free version of VelEye shouldn't require visitors to bring their own Firecrawl key
+    const firecrawlKey = body.firecrawlApiKey?.trim() || process.env.FIRECRAWL_API_KEY
+    if (!firecrawlKey) {
+      return Response.json({ error: 'Scraping is temporarily unavailable — no Firecrawl key configured.' }, { status: 503 })
+    }
+    const result = await buildTextFromUrl(targetUrl, firecrawlKey)
     if (!result.text) {
       return Response.json({ error: 'Could not fetch that page — make sure it is a public URL and try again.' }, { status: 422 })
     }

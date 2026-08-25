@@ -1,7 +1,7 @@
 'use client'
 
-import { useState, useRef } from 'react'
-import type { UserProfile } from '@/lib/types'
+import { useState, useRef, useEffect } from 'react'
+import type { UserProfile, Contact } from '@/lib/types'
 
 type Mode = 'fresh' | 'update'
 type ResumeFormat = 'professional' | 'modern'
@@ -22,6 +22,8 @@ interface Props {
   onClose: () => void
   profile: UserProfile
   apiKey?: string
+  contact?: Contact
+  onClearContact?: () => void
 }
 
 const mono = 'var(--font-ibm-plex-mono)'
@@ -40,7 +42,7 @@ function emptySections(p?: UserProfile): Sections {
   return { personal: emptyPersonal(p), summary: '', education: '', experience: '', projects: '', skills: p?.skills ?? '', additional: '' }
 }
 
-export default function ResumeBuilder({ isOpen, onClose, profile, apiKey }: Props) {
+export default function ResumeBuilder({ isOpen, onClose, profile, apiKey, contact, onClearContact }: Props) {
   const [mode, setMode]       = useState<Mode>('fresh')
   const [fmt, setFmt]         = useState<ResumeFormat>('professional')
   const [step, setStep]       = useState(0)
@@ -49,7 +51,14 @@ export default function ResumeBuilder({ isOpen, onClose, profile, apiKey }: Prop
   const [loadMsg, setLoadMsg] = useState('')
   const [error, setError]     = useState('')
   const [html, setHtml]       = useState('')
+  const [editing, setEditing] = useState(false)
   const fileRef               = useRef<HTMLInputElement>(null)
+  const iframeRef              = useRef<HTMLIFrameElement>(null)
+
+  useEffect(() => {
+    const doc = iframeRef.current?.contentDocument
+    if (doc?.body) doc.body.contentEditable = editing ? 'true' : 'false'
+  }, [editing, html])
 
   if (!isOpen) return null
 
@@ -130,7 +139,22 @@ export default function ResumeBuilder({ isOpen, onClose, profile, apiKey }: Prop
       const resp = await fetch('/api/resume-build', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'generate', sections, format: fmt, apiKey }),
+        body: JSON.stringify({
+          action: 'generate',
+          sections,
+          format: fmt,
+          apiKey,
+          contact: contact
+            ? {
+                name: contact.name,
+                dept: contact.dept,
+                area: contact.area,
+                researchSummary: contact.researchSummary,
+                topicKeywords: contact.topicKeywords,
+                recentPapers: contact.recentPapers,
+              }
+            : undefined,
+        }),
       })
       const json = await resp.json()
       if (!resp.ok || json.error) throw new Error(json.error ?? 'Generation failed')
@@ -142,8 +166,35 @@ export default function ResumeBuilder({ isOpen, onClose, profile, apiKey }: Prop
     }
   }
 
+  // Pull whatever's currently in the editable iframe back into `html` so edits aren't lost
+  function syncEditsFromIframe(): string {
+    const doc = iframeRef.current?.contentDocument
+    if (doc?.documentElement) {
+      if (doc.body) doc.body.contentEditable = 'false' // don't bake the editable attribute into the export
+      const latest = '<!DOCTYPE html>\n' + doc.documentElement.outerHTML
+      setHtml(latest)
+      return latest
+    }
+    return html
+  }
+
+  function toggleEditing() {
+    if (editing) {
+      syncEditsFromIframe()
+      setEditing(false)
+    } else {
+      setEditing(true)
+    }
+  }
+
+  function handleIframeLoad() {
+    const doc = iframeRef.current?.contentDocument
+    if (doc?.body) doc.body.contentEditable = editing ? 'true' : 'false'
+  }
+
   function downloadHtml() {
-    const blob = new Blob([html], { type: 'text/html' })
+    const latest = editing ? syncEditsFromIframe() : html
+    const blob = new Blob([latest], { type: 'text/html' })
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
     a.download = `${sections.personal.name || 'resume'}.html`
@@ -152,9 +203,10 @@ export default function ResumeBuilder({ isOpen, onClose, profile, apiKey }: Prop
   }
 
   function printResume() {
+    const latest = editing ? syncEditsFromIframe() : html
     const win = window.open('', '_blank')
     if (!win) { alert('Allow pop-ups to print.'); return }
-    win.document.write(html)
+    win.document.write(latest)
     win.document.close()
     setTimeout(() => { win.focus(); win.print() }, 400)
   }
@@ -184,8 +236,8 @@ export default function ResumeBuilder({ isOpen, onClose, profile, apiKey }: Prop
               <button key={val} type="button" onClick={() => changeMode(val)} style={{
                 padding: 16, borderRadius: 12, textAlign: 'left', cursor: 'pointer',
                 border: `1.5px solid ${mode === val ? 'var(--accent)' : 'var(--line)'}`,
-                background: mode === val ? 'rgba(139,92,246,0.1)' : 'var(--surface-alt)',
-                boxShadow: mode === val ? '0 0 16px rgba(139,92,246,0.2)' : 'none',
+                background: mode === val ? 'rgba(47,224,138,0.1)' : 'var(--surface-alt)',
+                boxShadow: mode === val ? '0 0 16px rgba(47,224,138,0.2)' : 'none',
                 transition: 'all 0.15s',
               }}>
                 <div style={{ fontSize: 22, marginBottom: 6 }}>{icon}</div>
@@ -388,7 +440,7 @@ export default function ResumeBuilder({ isOpen, onClose, profile, apiKey }: Prop
                 padding: '12px 36px', borderRadius: 10,
                 background: 'linear-gradient(135deg, var(--accent) 0%, var(--gold) 100%)',
                 color: '#fff', fontFamily: display, fontSize: 14, fontWeight: 700, border: 'none', cursor: 'pointer',
-                boxShadow: '0 0 20px rgba(139,92,246,0.3)',
+                boxShadow: '0 0 20px rgba(47,224,138,0.3)',
               }}>
                 Generate Resume →
               </button>
@@ -407,15 +459,33 @@ export default function ResumeBuilder({ isOpen, onClose, profile, apiKey }: Prop
           <button type="button" onClick={downloadHtml} style={{ padding: '9px 20px', borderRadius: 8, background: 'var(--surface-alt)', color: 'var(--ink)', fontFamily: display, fontSize: 13, fontWeight: 600, border: '1px solid var(--line)', cursor: 'pointer' }}>
             ⬇ Download HTML
           </button>
-          <button type="button" onClick={() => { setHtml(''); setError('') }} style={{ padding: '9px 20px', borderRadius: 8, background: 'var(--surface-alt)', color: 'var(--ink-muted)', fontFamily: mono, fontSize: 11, border: '1px solid var(--line)', cursor: 'pointer' }}>
+          <button type="button" onClick={toggleEditing} style={{
+            padding: '9px 20px', borderRadius: 8,
+            background: editing ? 'var(--done-soft)' : 'var(--surface-alt)',
+            color: editing ? 'var(--done)' : 'var(--ink)',
+            fontFamily: display, fontSize: 13, fontWeight: 600,
+            border: `1px solid ${editing ? 'var(--done)' : 'var(--line)'}`, cursor: 'pointer',
+          }}>
+            {editing ? '✓ Done Editing' : '✎ Edit by Hand'}
+          </button>
+          <button type="button" onClick={() => { setHtml(''); setEditing(false); setError('') }} style={{ padding: '9px 20px', borderRadius: 8, background: 'var(--surface-alt)', color: 'var(--ink-muted)', fontFamily: mono, fontSize: 11, border: '1px solid var(--line)', cursor: 'pointer' }}>
             ↺ Regenerate
           </button>
         </div>
         <div style={{ fontFamily: mono, fontSize: 10, color: 'var(--ink-muted)' }}>
-          Tip: use "Print / Save PDF" → in the print dialog, choose "Save as PDF" for a clean download.
+          {editing
+            ? 'Click directly into any text below to edit it. Click "Done Editing" when finished, before printing or downloading.'
+            : 'Tip: use "Print / Save PDF" → in the print dialog, choose "Save as PDF" for a clean download. Use "Edit by Hand" to tweak wording or fix anything before exporting.'}
         </div>
-        <div style={{ border: '1px solid var(--line)', borderRadius: 10, overflow: 'hidden' }}>
-          <iframe srcDoc={html} style={{ width: '100%', height: 520, border: 'none', background: '#fff' }} title="Resume Preview" />
+        <div style={{ border: `1px solid ${editing ? 'var(--done)' : 'var(--line)'}`, borderRadius: 10, overflow: 'hidden' }}>
+          <iframe
+            ref={iframeRef}
+            key={html}
+            srcDoc={html}
+            onLoad={handleIframeLoad}
+            style={{ width: '100%', height: 520, border: 'none', background: '#fff' }}
+            title="Resume Preview"
+          />
         </div>
       </div>
     )
@@ -471,6 +541,24 @@ export default function ResumeBuilder({ isOpen, onClose, profile, apiKey }: Prop
             Step {step + 1} of {totalSteps} · {steps[step]}
           </div>
         </div>
+
+        {/* Tailoring banner */}
+        {contact && (
+          <div style={{
+            margin: '0 24px', marginTop: 14, padding: '8px 12px', borderRadius: 8,
+            background: 'rgba(47,224,138,0.1)', border: '1px solid rgba(47,224,138,0.3)',
+            display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexShrink: 0,
+          }}>
+            <span style={{ fontFamily: mono, fontSize: 11, color: 'var(--accent-bright)' }}>
+              🎯 Tailoring summary for Prof. {contact.name || '(unnamed)'}
+            </span>
+            {onClearContact && (
+              <button type="button" onClick={onClearContact} style={{ background: 'none', border: 'none', color: 'var(--ink-muted)', cursor: 'pointer', fontFamily: mono, fontSize: 11 }}>
+                ✕ remove
+              </button>
+            )}
+          </div>
+        )}
 
         {/* Scrollable content */}
         <div style={{ flex: 1, overflowY: 'auto', padding: '20px 24px' }}>

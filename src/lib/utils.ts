@@ -1,4 +1,4 @@
-import type { Contact, ContactStatus } from './types'
+import type { Contact, ContactStatus, CoopJob, DuplicateMatch, DuplicateMatchField } from './types'
 
 export const TOTAL_DAYS = 30
 
@@ -56,10 +56,71 @@ export function daysSinceEmailed(contact: Contact): number | null {
   return Math.floor((now.getTime() - emailed.getTime()) / 86400000)
 }
 
-export function needsFollowUp(contact: Contact): boolean {
+export function needsFollowUp(contact: Contact, thresholdDays = 7): boolean {
   if (contact.status !== 'Emailed' && contact.status !== 'Followed up') return false
   const days = daysSinceEmailed(contact)
-  return days !== null && days >= 7
+  return days !== null && days >= thresholdDays
+}
+
+/** Whole days since a co-op job was applied to (falls back to createdAt). */
+export function daysSinceApplied(job: CoopJob): number | null {
+  const stamp = job.appliedAt || job.createdAt
+  if (!stamp) return null
+  const t = new Date(stamp).getTime()
+  if (Number.isNaN(t)) return null
+  return Math.floor((Date.now() - t) / 86400000)
+}
+
+/** A co-op job needs a nudge when it's been 'Applied' and quiet past the threshold. */
+export function needsFollowUpJob(job: CoopJob, thresholdDays = 7): boolean {
+  if (job.status !== 'Applied') return false
+  const days = daysSinceApplied(job)
+  return days !== null && days >= thresholdDays
+}
+
+export function splitCsv(s: string): string[] {
+  return s
+    .split(',')
+    .map(t => t.trim())
+    .filter(Boolean)
+}
+
+function normalizeName(s: string): string {
+  return s
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .replace(/^(dr|prof|professor)\.?\s+/i, '')
+}
+
+function normalizeUrl(s: string): string {
+  return s
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\/(www\.)?/, '')
+    .replace(/\/$/, '')
+}
+
+export function findDuplicateContact(
+  candidate: Pick<Contact, 'name' | 'email' | 'facultyPage'>,
+  existing: Contact[],
+  excludeId?: string,
+): DuplicateMatch | null {
+  for (const c of existing) {
+    if (c.id === excludeId) continue
+    const matchedOn: DuplicateMatchField[] = []
+    if (candidate.name?.trim() && c.name?.trim() && normalizeName(candidate.name) === normalizeName(c.name)) {
+      matchedOn.push('name')
+    }
+    if (candidate.email?.trim() && c.email?.trim() && candidate.email.trim().toLowerCase() === c.email.trim().toLowerCase()) {
+      matchedOn.push('email')
+    }
+    if (candidate.facultyPage?.trim() && c.facultyPage?.trim() && normalizeUrl(candidate.facultyPage) === normalizeUrl(c.facultyPage)) {
+      matchedOn.push('facultyPage')
+    }
+    if (matchedOn.length > 0) return { contact: c, matchedOn }
+  }
+  return null
 }
 
 export function statusClass(status: ContactStatus): string {

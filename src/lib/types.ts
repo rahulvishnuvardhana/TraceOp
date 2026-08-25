@@ -13,6 +13,16 @@ export interface Paper {
   year?: string
 }
 
+export interface Grant {
+  title: string
+  agency: string // 'NSF' or the NIH IC abbreviation, e.g. 'NIAID'
+  amount?: string
+  startDate?: string
+  endDate?: string
+  url?: string
+  source: 'nsf.gov' | 'reporter.nih.gov'
+}
+
 export interface Contact {
   id: string
   name: string
@@ -35,9 +45,18 @@ export interface Contact {
   collaborators: string
   citationStats: string
   topicKeywords: string
+  // Grants — pulled from NSF Award Search + NIH RePORTER (open, sanctioned government data)
+  grants: Grant[]
   status: ContactStatus
   emailedAt?: string
   notes?: string
+}
+
+export type DuplicateMatchField = 'name' | 'email' | 'facultyPage'
+
+export interface DuplicateMatch {
+  contact: Contact
+  matchedOn: DuplicateMatchField[]
 }
 
 export interface Task {
@@ -60,6 +79,7 @@ export interface UserProfile {
   githubUrl: string
   resumeHighlights: string
   extraContext: string
+  followUpThresholdDays?: number
 }
 
 export interface TrackerState {
@@ -71,7 +91,106 @@ export interface TrackerState {
   profileSetup: boolean
 }
 
-export type AIMode = 'research' | 'email' | 'coach' | 'interview' | 'resume' | 'pitch'
+export type AIMode =
+  | 'research' | 'email' | 'coach' | 'interview' | 'resume' | 'pitch' | 'followup' | 'ask'
+  | 'coop' | 'coop_pitch' | 'coop_resume'
+
+// ── Co-op job hunt (separate page) ───────────────────────────
+export type CoopStatus = 'Saved' | 'Applied' | 'Interview' | 'Offer' | 'Rejected'
+
+export interface CoopJob {
+  id: string
+  title: string
+  company: string
+  location: string
+  url: string                 // job posting URL (user-provided; never LinkedIn-scraped)
+  jobDescription: string      // pasted JD text
+  requiredSkills: string      // extracted from the JD
+  responsibilities: string    // extracted from the JD
+  hiringManager: string       // only if named in the JD/provided source
+  // Cached AI outputs
+  assessment: string
+  pitch: string
+  resumeAdvice: string
+  status: CoopStatus
+  createdAt: string
+  appliedAt?: string          // stamped when status first becomes 'Applied' (drives follow-up timing)
+  notes: string
+}
+
+// ── Discovery feed (public ATS boards only — no scraping) ────
+export type JobSource = 'greenhouse' | 'lever' | 'ashby'
+
+export interface Company {
+  source: JobSource
+  slug: string
+  label?: string
+}
+
+export interface Job {
+  id: string
+  title: string
+  company: string
+  location: string
+  url: string
+  postedAt: string   // ISO
+  remote: boolean
+  description: string
+  source: JobSource
+}
+
+// A Job as persisted in Supabase `job_postings` (cache maintained by the 12-hr
+// refresh cron). Extends the live Job with derived + freshness fields.
+export interface JobPosting extends Job {
+  country: 'US' | 'Other' | 'Unknown'
+  roleCategory: string
+  companyTier: string
+  firstSeenAt: string
+  lastSeenAt: string
+  lastCheckedAt: string
+  postingStatus: 'open' | 'closed' | 'unknown'
+  closedAt?: string | null
+}
+
+// ── Faculty discovery (OpenAlex — open, sanctioned; NOT scraped) ────
+export interface FacultyMatch {
+  name: string
+  openAlexId: string
+  worksCount: number
+  citations: number
+  sampleTitle: string
+  topics: string[]
+}
+
+// ── Faculty master directory (one-time scrape of public NEU college pages) ────
+// A row in the global `faculty_directory` table. `emailVerified=false` = the email
+// is a convention guess; never bulk-email those.
+export interface FacultyDirectoryEntry {
+  id?: string
+  name: string
+  dept: string
+  college: string
+  title: string
+  email: string
+  emailVerified: boolean
+  facultyPage: string
+  researchSummary: string
+  hiringStatus: 'yes' | 'maybe' | 'no' | 'unknown'
+  hiringNote: string
+  papers: Paper[]
+  collaborators: string
+  citations?: number
+  topics: string
+  grants: Grant[]
+  linkedinUrl: string
+  scholarUrl: string
+  githubUrl: string
+  labName: string
+  labWebsite: string
+  openAlexId: string
+  source: string
+  scrapedAt?: string
+}
 
 export interface AIContext {
   mode: AIMode
@@ -91,6 +210,9 @@ export type LogEventType =
   | 'profile_saved'
   | 'tracker_reset'
   | 'session_start'
+  | 'contact_merged'
+  | 'coop_added'
+  | 'coop_status_changed'
 
 export interface LogEntry {
   ts: string

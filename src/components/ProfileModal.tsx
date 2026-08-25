@@ -130,8 +130,9 @@ export default function ProfileModal({ isOpen, profile, onSave }: Props) {
       const extracted: ExtractResult = json.extracted
       const filled: string[] = []
 
-      // Auto-fill only non-null fields — map extract keys to profile keys
-      const mapping: Array<[keyof ExtractResult, keyof Omit<UserProfile, 'apiKey'>]> = [
+      // Auto-fill only non-null fields — map extract keys to profile keys (string fields only)
+      type StringProfileKey = 'name' | 'program' | 'skills' | 'researchInterests' | 'coursework' | 'githubUrl' | 'resumeHighlights' | 'extraContext'
+      const mapping: Array<[keyof ExtractResult, StringProfileKey]> = [
         ['name', 'name'],
         ['program', 'program'],
         ['skills', 'skills'],
@@ -223,7 +224,7 @@ export default function ProfileModal({ isOpen, profile, onSave }: Props) {
           {/* ── API Key ── */}
           <div
             className="rounded-xl p-4 flex flex-col gap-3"
-            style={{ background: '#0D0B1E', border: '1px solid rgba(139,92,246,0.30)' }}
+            style={{ background: '#0D0B1E', border: '1px solid rgba(47,224,138,0.30)' }}
           >
             <div className="flex items-center gap-2">
               <span style={{ fontSize: 16 }}>🔑</span>
@@ -232,7 +233,7 @@ export default function ProfileModal({ isOpen, profile, onSave }: Props) {
                   Anthropic API Key
                 </div>
                 <div style={{ color: 'rgba(237,237,228,0.55)', fontSize: '11px', fontFamily: 'var(--font-ibm-plex-mono)' }}>
-                  Required for AI + resume extraction — stored in your browser only
+                  Needed for AI features — pitch/email drafting, research briefs, resume building, and pulling structured info out of a Smart Paste. Fetching the page itself works without a key. Stored in your browser only.
                 </div>
               </div>
             </div>
@@ -388,6 +389,22 @@ export default function ProfileModal({ isOpen, profile, onSave }: Props) {
                 — {filledFields.length} auto-filled from resume
               </span>
             )}
+          </div>
+
+          <div>
+            <label
+              className="block text-xs uppercase tracking-widest mb-1.5"
+              style={{ fontFamily: 'var(--font-ibm-plex-mono)', color: 'var(--ink-soft)' }}
+            >
+              Follow-up reminder threshold (days)
+            </label>
+            <input
+              type="number"
+              min={1}
+              value={form.followUpThresholdDays ?? 7}
+              onChange={e => set('followUpThresholdDays', Math.max(1, Number(e.target.value) || 7))}
+              style={inputBase}
+            />
           </div>
 
           {PROFILE_FIELDS.map(f => (

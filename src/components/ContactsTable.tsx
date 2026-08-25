@@ -1,8 +1,10 @@
 'use client'
 
-import { useState, useRef } from 'react'
-import type { Contact, ContactStatus, AIContext, Paper } from '@/lib/types'
-import { needsFollowUp, daysSinceEmailed } from '@/lib/utils'
+import { useState, useRef, useMemo, useEffect, Fragment, type CSSProperties } from 'react'
+import type { Contact, ContactStatus, AIContext, Paper, UserProfile, DuplicateMatch } from '@/lib/types'
+import { needsFollowUp, daysSinceEmailed, findDuplicateContact } from '@/lib/utils'
+import { computeFitScore, type FitLevel } from '@/lib/fitScore'
+import DuplicateContactPrompt from './DuplicateContactPrompt'
 
 type PasteStatus = 'idle' | 'reading' | 'fetching' | 'extracting' | 'done' | 'error'
 
@@ -61,6 +63,67 @@ function StatusBadge({ status, compact = false }: { status: ContactStatus; compa
   )
 }
 
+const FIT_CFG: Record<FitLevel, { bg: string; color: string; dot: string; label: string }> = {
+  strong:   { bg: 'var(--done-soft)',      color: 'var(--done)',       dot: 'var(--done)',       label: 'Strong Fit' },
+  moderate: { bg: 'var(--s-emailed-bg)',   color: 'var(--s-emailed)',  dot: 'var(--s-emailed)',  label: 'Moderate Fit' },
+  weak:     { bg: 'var(--surface-alt)',    color: 'var(--ink-muted)',  dot: 'var(--ink-muted)',  label: 'Weak Fit' },
+  unknown:  { bg: 'var(--surface-alt)',    color: 'var(--ink-muted)',  dot: 'var(--ink-muted)',  label: 'Unscored' },
+}
+
+function FitBadge({ contact, profile, compact = false, onClick }: { contact: Contact; profile: UserProfile; compact?: boolean; onClick?: () => void }) {
+  const { level, matchedTerms } = computeFitScore(contact, profile)
+  const cfg = FIT_CFG[level]
+  if (level === 'unknown') return null
+  return (
+    <span
+      onClick={onClick}
+      title={onClick ? 'Why this fit?' : matchedTerms.length ? `Matched: ${matchedTerms.join(', ')}` : undefined}
+      className="inline-flex items-center gap-1 rounded-full font-medium whitespace-nowrap"
+      style={{
+        background: cfg.bg,
+        color: cfg.color,
+        padding: compact ? '2px 7px' : '3px 9px',
+        fontSize: compact ? '10px' : '11px',
+        fontFamily: 'var(--font-ibm-plex-mono)',
+        cursor: onClick ? 'pointer' : 'default',
+      }}
+    >
+      <span
+        className="rounded-full shrink-0"
+        style={{ width: 5, height: 5, background: cfg.dot, display: 'inline-block' }}
+      />
+      {cfg.label}
+      {onClick && <span style={{ opacity: 0.55, fontSize: '10px' }}>▾</span>}
+    </span>
+  )
+}
+
+// Expandable "why this fit" panel — the matched keywords and the gaps behind the score.
+function FitWhy({ contact, profile }: { contact: Contact; profile: UserProfile }) {
+  const { level, matchedTerms, gapTerms } = computeFitScore(contact, profile)
+  const mono = 'var(--font-ibm-plex-mono)'
+  const chip = (t: string, color: string, bg: string) => (
+    <span key={t} style={{ padding: '2px 8px', borderRadius: 999, background: bg, color, fontFamily: mono, fontSize: '10px' }}>{t}</span>
+  )
+  const lbl: CSSProperties = { fontFamily: mono, fontSize: '10px', color: 'var(--ink-soft)', textTransform: 'uppercase', letterSpacing: '0.06em', marginRight: 6 }
+  const none = <span style={{ color: 'var(--ink-muted)', fontFamily: mono, fontSize: '11px' }}>—</span>
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, paddingTop: 8 }}>
+      <div style={{ fontFamily: mono, fontSize: '10px', color: 'var(--ink-soft)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+        Why this fit{level !== 'unknown' ? ` · ${level}` : ''}
+      </div>
+      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+        <span style={lbl}>Matched</span>
+        {matchedTerms.length ? matchedTerms.map(t => chip(t, 'var(--done)', 'var(--done-soft)')) : <span style={{ color: 'var(--ink-muted)', fontFamily: mono, fontSize: '11px' }}>no overlap with your profile yet</span>}
+      </div>
+      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+        <span style={lbl}>Gaps</span>
+        {gapTerms.length ? gapTerms.map(t => chip(t, 'var(--gold)', 'color-mix(in srgb, var(--gold) 16%, transparent)')) : none}
+      </div>
+    </div>
+  )
+}
+
 function Avatar({ name }: { name: string }) {
   const initials = name
     .split(/\s+/)
@@ -94,23 +157,44 @@ interface Props {
   onOpenAI: (ctx: AIContext) => void
   onViewProfile: (contact: Contact) => void
   apiKey?: string
+  profile: UserProfile
+  followUpThreshold?: number
+  onContactMerged?: (name: string) => void
+  jumpToId?: string | null
 }
 
-export default function ContactsTable({ contacts, onUpdate, onDelete, onAdd, onOpenAI, onViewProfile, apiKey }: Props) {
+interface DupPromptState {
+  patch: Partial<Contact>
+  match: DuplicateMatch
+  discardContactId?: string
+}
+
+export default function ContactsTable({ contacts, onUpdate, onDelete, onAdd, onOpenAI, onViewProfile, apiKey, profile, followUpThreshold = 7, onContactMerged, jumpToId }: Props) {
   const [view, setView] = useState<'table' | 'board'>('table')
+  const [groupBy, setGroupBy] = useState<'status' | 'dept' | 'fit'>('status')
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [pasteStatus, setPasteStatus] = useState<PasteStatus>('idle')
   const [pasteMsg, setPasteMsg] = useState('')
   const [highlightedId, setHighlightedId] = useState<string | null>(null)
   const [showUrlInput, setShowUrlInput] = useState(false)
   const [urlDraft, setUrlDraft] = useState('')
+  const [dupPrompt, setDupPrompt] = useState<DupPromptState | null>(null)
   const pasteTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const urlInputRef = useRef<HTMLInputElement | null>(null)
 
+  // Jump-to-contact from the PipelineStats overdue banner
+  useEffect(() => {
+    if (!jumpToId) return
+    const row = document.querySelector(`[data-contact-id="${jumpToId}"]`)
+    row?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    setHighlightedId(jumpToId)
+    const t = setTimeout(() => setHighlightedId(null), 2000)
+    return () => clearTimeout(t)
+  }, [jumpToId])
+
   function isUrl(s: string) { return /^https?:\/\//i.test(s.trim()) }
 
-  async function extractAndFill(input: string, newId?: string) {
-    if (!input.trim()) return
+  async function runExtraction(input: string): Promise<{ ext: ExtractedContact; pagesRead: number } | null> {
     const asUrl = isUrl(input)
 
     if (asUrl) {
@@ -120,8 +204,6 @@ export default function ContactsTable({ contacts, onUpdate, onDelete, onAdd, onO
       setPasteStatus('extracting')
       setPasteMsg('Reading with AI…')
     }
-
-    const id = newId ?? onAdd()
 
     try {
       const body = asUrl
@@ -152,41 +234,104 @@ export default function ContactsTable({ contacts, onUpdate, onDelete, onAdd, onO
         setPasteStatus('error')
         setPasteMsg('Could not find professor info in that text')
         clearAfter(3000)
-        return
+        return null
       }
-
-      const patch: Partial<Contact> = {}
-      if (ext.name)           patch.name           = ext.name
-      if (ext.dept)           patch.dept           = ext.dept
-      if (ext.area)           patch.area           = ext.area
-      if (ext.email)          patch.email          = ext.email
-      if (ext.githubUrl)      patch.githubUrl      = ext.githubUrl
-      if (ext.linkedinUrl)    patch.linkedinUrl    = ext.linkedinUrl
-      if (ext.googleScholar)  patch.googleScholar  = ext.googleScholar
-      if (ext.facultyPage)    patch.facultyPage    = ext.facultyPage
-      if (ext.labName)        patch.labName        = ext.labName
-      if (ext.labWebsite)     patch.labWebsite     = ext.labWebsite
-      if (ext.researchSummary) patch.researchSummary = ext.researchSummary
-      if (ext.recentPapers && ext.recentPapers.length) patch.recentPapers = ext.recentPapers
-      if (ext.isHiring)       patch.isHiring       = ext.isHiring
-      if (ext.hiringNote)     patch.hiringNote     = ext.hiringNote
-      onUpdate(id, patch)
-      setHighlightedId(id)
-      setTimeout(() => setHighlightedId(null), 2500)
-
-      const coreFields = ['name', 'dept', 'area', 'email', 'githubUrl', 'linkedinUrl', 'googleScholar', 'facultyPage', 'labName']
-      const filled = Object.keys(patch).length
-      const richFound = coreFields.filter(k => patch[k as keyof Contact]).length
-      const pages: number = data.pagesRead ?? 0
-      const pageLabel = pages > 1 ? ` · ${pages} pages read` : ''
-      setPasteStatus('done')
-      setPasteMsg(`Filled ${filled} field${filled !== 1 ? 's' : ''} · ${richFound} profile fields${pageLabel}`)
-      clearAfter(2500)
+      return { ext, pagesRead: data.pagesRead ?? 0 }
     } catch (e) {
       setPasteStatus('error')
       setPasteMsg((e as Error).message)
       clearAfter(3000)
+      return null
     }
+  }
+
+  function buildPatch(ext: ExtractedContact): Partial<Contact> {
+    const patch: Partial<Contact> = {}
+    if (ext.name)           patch.name           = ext.name
+    if (ext.dept)           patch.dept           = ext.dept
+    if (ext.area)           patch.area           = ext.area
+    if (ext.email)          patch.email          = ext.email
+    if (ext.githubUrl)      patch.githubUrl      = ext.githubUrl
+    if (ext.linkedinUrl)    patch.linkedinUrl    = ext.linkedinUrl
+    if (ext.googleScholar)  patch.googleScholar  = ext.googleScholar
+    if (ext.facultyPage)    patch.facultyPage    = ext.facultyPage
+    if (ext.labName)        patch.labName        = ext.labName
+    if (ext.labWebsite)     patch.labWebsite     = ext.labWebsite
+    if (ext.researchSummary) patch.researchSummary = ext.researchSummary
+    if (ext.recentPapers && ext.recentPapers.length) patch.recentPapers = ext.recentPapers
+    if (ext.isHiring)       patch.isHiring       = ext.isHiring
+    if (ext.hiringNote)     patch.hiringNote     = ext.hiringNote
+    return patch
+  }
+
+  function announceFilled(patch: Partial<Contact>, pagesRead: number) {
+    const coreFields = ['name', 'dept', 'area', 'email', 'githubUrl', 'linkedinUrl', 'googleScholar', 'facultyPage', 'labName']
+    const filled = Object.keys(patch).length
+    const richFound = coreFields.filter(k => patch[k as keyof Contact]).length
+    const pageLabel = pagesRead > 1 ? ` · ${pagesRead} pages read` : ''
+    setPasteStatus('done')
+    setPasteMsg(`Filled ${filled} field${filled !== 1 ? 's' : ''} · ${richFound} profile fields${pageLabel}`)
+    clearAfter(2500)
+  }
+
+  async function extractAndFill(input: string, existingContactId?: string) {
+    if (!input.trim()) return
+    const result = await runExtraction(input)
+    if (!result) return
+    const { ext, pagesRead } = result
+    const patch = buildPatch(ext)
+
+    const match = findDuplicateContact(
+      { name: ext.name ?? '', email: ext.email ?? '', facultyPage: ext.facultyPage ?? '' },
+      contacts,
+      existingContactId,
+    )
+
+    if (match) {
+      setDupPrompt({ patch, match, discardContactId: existingContactId })
+      setPasteStatus('idle')
+      setPasteMsg('')
+      return
+    }
+
+    const id = existingContactId ?? onAdd()
+    onUpdate(id, patch)
+    setHighlightedId(id)
+    setTimeout(() => setHighlightedId(null), 2500)
+    announceFilled(patch, pagesRead)
+  }
+
+  function resolveMergeIntoExisting() {
+    if (!dupPrompt) return
+    const { match, patch, discardContactId } = dupPrompt
+    onUpdate(match.contact.id, patch)
+    if (discardContactId) onDelete(discardContactId)
+    setHighlightedId(match.contact.id)
+    setTimeout(() => setHighlightedId(null), 2500)
+    onContactMerged?.(match.contact.name || patch.name || 'unnamed')
+    setDupPrompt(null)
+    setPasteStatus('done')
+    setPasteMsg(`Merged into ${match.contact.name || 'existing contact'}`)
+    clearAfter(2500)
+  }
+
+  function resolveCreateSeparate() {
+    if (!dupPrompt) return
+    const { patch, discardContactId } = dupPrompt
+    const id = discardContactId ?? onAdd()
+    onUpdate(id, patch)
+    setHighlightedId(id)
+    setTimeout(() => setHighlightedId(null), 2500)
+    setDupPrompt(null)
+    setPasteStatus('done')
+    setPasteMsg('Created as separate contact')
+    clearAfter(2500)
+  }
+
+  function cancelDupPrompt() {
+    setDupPrompt(null)
+    setPasteStatus('idle')
+    setPasteMsg('')
   }
 
   async function handleSmartPasteClick() {
@@ -251,7 +396,43 @@ export default function ContactsTable({ contacts, onUpdate, onDelete, onAdd, onO
     onUpdate(contact.id, patch)
   }
 
-  const followUpCount = contacts.filter(needsFollowUp).length
+  const followUpCount = contacts.filter(c => needsFollowUp(c, followUpThreshold)).length
+
+  const sortedContacts = useMemo(() => {
+    return [...contacts].sort((a, b) => {
+      const aFu = needsFollowUp(a, followUpThreshold)
+      const bFu = needsFollowUp(b, followUpThreshold)
+      if (aFu !== bFu) return aFu ? -1 : 1
+      if (aFu && bFu) {
+        return (daysSinceEmailed(b) ?? 0) - (daysSinceEmailed(a) ?? 0)
+      }
+      return 0
+    })
+  }, [contacts, followUpThreshold])
+
+  // Board columns depend on the Group-by choice: status (default), department, or fit tier.
+  const boardColumns = useMemo(() => {
+    type Col = { key: string; label: string; color: string; dot: string; match: (c: Contact) => boolean }
+    if (groupBy === 'dept') {
+      const depts = [...new Set(contacts.map(c => c.dept.trim()).filter(Boolean))].sort()
+      const cols: Col[] = depts.map(d => ({ key: d, label: d, color: 'var(--ink-soft)', dot: 'var(--ink-muted)', match: c => c.dept.trim() === d }))
+      if (contacts.some(c => !c.dept.trim())) cols.push({ key: '_none', label: 'No dept', color: 'var(--ink-muted)', dot: 'var(--ink-muted)', match: c => !c.dept.trim() })
+      return cols
+    }
+    if (groupBy === 'fit') {
+      const order: FitLevel[] = ['strong', 'moderate', 'weak', 'unknown']
+      return order.map(l => ({ key: l, label: FIT_CFG[l].label, color: FIT_CFG[l].color, dot: FIT_CFG[l].dot, match: (c: Contact) => computeFitScore(c, profile).level === l }))
+    }
+    return BOARD_COLUMNS.map(s => ({ key: s, label: s, color: STATUS_CFG[s].color, dot: STATUS_CFG[s].dot, match: (c: Contact) => c.status === s }))
+  }, [groupBy, contacts, profile])
+
+  function handleNameBlur(c: Contact) {
+    if (!c.name.trim()) return
+    if (c.email.trim() || c.facultyPage.trim()) return
+    if (c.status !== 'Not contacted') return
+    const match = findDuplicateContact({ name: c.name, email: c.email, facultyPage: c.facultyPage }, contacts, c.id)
+    if (match) setDupPrompt({ patch: { name: c.name }, match, discardContactId: c.id })
+  }
 
   return (
     <div
@@ -302,6 +483,19 @@ export default function ContactsTable({ contacts, onUpdate, onDelete, onAdd, onO
           )}
         </div>
 
+        {/* Group-by (board only) */}
+        {view === 'board' && (
+          <select
+            value={groupBy}
+            onChange={e => setGroupBy(e.target.value as typeof groupBy)}
+            aria-label="Group board by"
+            style={{ padding: '5px 10px', borderRadius: 8, background: 'var(--surface-alt)', border: '1px solid var(--line)', color: 'var(--ink-soft)', fontFamily: 'var(--font-ibm-plex-mono)', fontSize: '11px', cursor: 'pointer' }}
+          >
+            <option value="status">Group: Status</option>
+            <option value="dept">Group: Dept</option>
+            <option value="fit">Group: Fit</option>
+          </select>
+        )}
         {/* View toggle */}
         <div
           className="flex rounded-lg overflow-hidden"
@@ -357,16 +551,16 @@ export default function ContactsTable({ contacts, onUpdate, onDelete, onAdd, onO
                 </tr>
               </thead>
               <tbody>
-                {contacts.map((c, i) => {
-                  const fu = needsFollowUp(c)
+                {sortedContacts.map((c, i) => {
+                  const fu = needsFollowUp(c, followUpThreshold)
                   const daysAgo = daysSinceEmailed(c)
                   const isExpanded = expandedId === c.id
 
                   const isHighlighted = highlightedId === c.id
 
                   return (
+                    <Fragment key={c.id}>
                     <tr
-                      key={c.id}
                       data-contact-id={c.id}
                       data-contact-row="true"
                       className="group"
@@ -391,6 +585,7 @@ export default function ContactsTable({ contacts, onUpdate, onDelete, onAdd, onO
                                 value={c.name}
                                 onChange={e => onUpdate(c.id, { name: e.target.value })}
                                 onPaste={e => handleNamePaste(e, c.id)}
+                                onBlur={() => handleNameBlur(c)}
                                 placeholder="Prof. name"
                                 title="Paste a professor's bio or profile page here to auto-fill"
                                 className="block w-full bg-transparent text-sm font-medium"
@@ -498,6 +693,9 @@ export default function ContactsTable({ contacts, onUpdate, onDelete, onAdd, onO
                             </select>
                             <StatusBadge status={c.status} compact />
                           </div>
+                          <div className="mt-1">
+                            <FitBadge contact={c} profile={profile} compact onClick={() => setExpandedId(isExpanded ? null : c.id)} />
+                          </div>
                         </td>
 
                         {/* Actions */}
@@ -561,6 +759,14 @@ export default function ContactsTable({ contacts, onUpdate, onDelete, onAdd, onO
                           </div>
                         </td>
                     </tr>
+                    {isExpanded && (
+                      <tr>
+                        <td colSpan={5} style={{ padding: '0 16px 14px', background: 'var(--surface-alt)', borderBottom: '1px solid var(--line)' }}>
+                          <FitWhy contact={c} profile={profile} />
+                        </td>
+                      </tr>
+                    )}
+                    </Fragment>
                   )
                 })}
               </tbody>
@@ -576,17 +782,16 @@ export default function ContactsTable({ contacts, onUpdate, onDelete, onAdd, onO
             <EmptyState onAdd={onAdd} />
           ) : (
             <div className="flex gap-3" style={{ minWidth: 'max-content' }}>
-              {BOARD_COLUMNS.map(status => {
-                const cards = contacts.filter(c => c.status === status)
-                const cfg = STATUS_CFG[status]
+              {boardColumns.map(col => {
+                const cards = sortedContacts.filter(col.match)
                 return (
-                  <div key={status} className="flex flex-col gap-2" style={{ width: 180 }}>
+                  <div key={col.key} className="flex flex-col gap-2" style={{ width: 180 }}>
                     {/* Column header */}
                     <div className="flex items-center justify-between px-2 py-1.5">
                       <div className="flex items-center gap-1.5">
-                        <span className="rounded-full" style={{ width: 6, height: 6, background: cfg.dot, display: 'inline-block' }} />
-                        <span style={{ fontSize: '10px', fontFamily: 'var(--font-ibm-plex-mono)', color: cfg.color, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                          {status}
+                        <span className="rounded-full" style={{ width: 6, height: 6, background: col.dot, display: 'inline-block' }} />
+                        <span style={{ fontSize: '10px', fontFamily: 'var(--font-ibm-plex-mono)', color: col.color, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                          {col.label}
                         </span>
                       </div>
                       <span style={{ fontSize: '11px', fontFamily: 'var(--font-ibm-plex-mono)', color: 'var(--ink-muted)' }}>
@@ -600,6 +805,8 @@ export default function ContactsTable({ contacts, onUpdate, onDelete, onAdd, onO
                         <BoardCard
                           key={c.id}
                           contact={c}
+                          profile={profile}
+                          followUpThreshold={followUpThreshold}
                           onStatusChange={s => handleStatusChange(c, s)}
                           onOpenAI={onOpenAI}
                           onViewProfile={onViewProfile}
@@ -754,7 +961,7 @@ export default function ContactsTable({ contacts, onUpdate, onDelete, onAdd, onO
                 borderRadius: 8,
                 border: 'none',
                 background: 'var(--accent)',
-                color: '#fff',
+                color: '#04120B',
                 fontSize: '11px',
                 fontFamily: 'var(--font-ibm-plex-mono)',
                 cursor: 'pointer',
@@ -780,6 +987,16 @@ export default function ContactsTable({ contacts, onUpdate, onDelete, onAdd, onO
           </span>
         )}
       </div>
+
+      {dupPrompt && (
+        <DuplicateContactPrompt
+          match={dupPrompt.match}
+          patch={dupPrompt.patch}
+          onMerge={resolveMergeIntoExisting}
+          onCreateSeparate={resolveCreateSeparate}
+          onCancel={cancelDupPrompt}
+        />
+      )}
     </div>
   )
 }
@@ -811,9 +1028,9 @@ function ActionBtn({
       }}
       onMouseEnter={e => {
         const el = e.currentTarget as HTMLElement
-        el.style.background = highlight ? 'rgba(52,211,153,0.25)' : 'rgba(139,92,246,0.18)'
+        el.style.background = highlight ? 'rgba(52,211,153,0.25)' : 'rgba(47,224,138,0.18)'
         el.style.color = highlight ? '#34D399' : 'var(--accent-bright)'
-        el.style.borderColor = highlight ? 'rgba(52,211,153,0.4)' : 'rgba(139,92,246,0.4)'
+        el.style.borderColor = highlight ? 'rgba(52,211,153,0.4)' : 'rgba(47,224,138,0.4)'
       }}
       onMouseLeave={e => {
         const el = e.currentTarget as HTMLElement
@@ -828,15 +1045,17 @@ function ActionBtn({
 }
 
 function BoardCard({
-  contact: c, onStatusChange, onOpenAI, onViewProfile, onDelete,
+  contact: c, profile, followUpThreshold = 7, onStatusChange, onOpenAI, onViewProfile, onDelete,
 }: {
   contact: Contact
+  profile: UserProfile
+  followUpThreshold?: number
   onStatusChange: (s: ContactStatus) => void
   onOpenAI: (ctx: AIContext) => void
   onViewProfile: (contact: Contact) => void
   onDelete: () => void
 }) {
-  const fu = needsFollowUp(c)
+  const fu = needsFollowUp(c, followUpThreshold)
   const daysAgo = daysSinceEmailed(c)
 
   return (
@@ -886,6 +1105,8 @@ function BoardCard({
         </div>
       )}
 
+      <FitBadge contact={c} profile={profile} compact />
+
       <div className="flex items-center gap-1 flex-wrap">
         <button type="button" onClick={() => onViewProfile(c)} title="View Profile" style={iconBtnStyle}>👁</button>
         <button type="button" onClick={() => onOpenAI({ mode: 'research', contact: c })} title="Research" style={iconBtnStyle}>🔍</button>
@@ -933,16 +1154,16 @@ function EmptyState({ onAdd }: { onAdd: () => void }) {
         style={{
           width: 60,
           height: 60,
-          background: 'rgba(139,92,246,0.1)',
-          border: '1px solid rgba(139,92,246,0.2)',
+          background: 'rgba(47,224,138,0.1)',
+          border: '1px solid rgba(47,224,138,0.2)',
           fontSize: 26,
-          boxShadow: '0 0 20px rgba(139,92,246,0.15)',
+          boxShadow: '0 0 20px rgba(47,224,138,0.15)',
         }}
       >
         🎓
       </div>
       <div>
-        <div className="font-semibold mb-1" style={{ color: 'var(--ink)', fontFamily: 'var(--font-space-grotesk)', fontSize: '15px' }}>
+        <div className="font-semibold mb-1" style={{ color: 'var(--ink)', fontFamily: 'var(--font-space-grotesk)', fontSize: '14px' }}>
           No professors yet
         </div>
         <div style={{ color: 'var(--ink-muted)', fontFamily: 'var(--font-ibm-plex-mono)', fontSize: '11px', lineHeight: 1.7 }}>
@@ -955,22 +1176,22 @@ function EmptyState({ onAdd }: { onAdd: () => void }) {
         onClick={onAdd}
         className="rounded-xl px-6 py-2.5 text-sm font-medium transition-all"
         style={{
-          background: 'rgba(139,92,246,0.15)',
-          color: '#C4B5FD',
-          border: '1px solid rgba(139,92,246,0.35)',
+          background: 'rgba(47,224,138,0.15)',
+          color: 'var(--accent-bright)',
+          border: '1px solid rgba(47,224,138,0.35)',
           cursor: 'pointer',
           fontFamily: 'var(--font-space-grotesk)',
-          boxShadow: '0 0 16px rgba(139,92,246,0.15)',
+          boxShadow: '0 0 16px rgba(47,224,138,0.15)',
         }}
         onMouseEnter={e => {
           const el = e.currentTarget as HTMLElement
-          el.style.background = 'rgba(139,92,246,0.25)'
-          el.style.boxShadow = '0 0 24px rgba(139,92,246,0.3)'
+          el.style.background = 'rgba(47,224,138,0.25)'
+          el.style.boxShadow = '0 0 24px rgba(47,224,138,0.3)'
         }}
         onMouseLeave={e => {
           const el = e.currentTarget as HTMLElement
-          el.style.background = 'rgba(139,92,246,0.15)'
-          el.style.boxShadow = '0 0 16px rgba(139,92,246,0.15)'
+          el.style.background = 'rgba(47,224,138,0.15)'
+          el.style.boxShadow = '0 0 16px rgba(47,224,138,0.15)'
         }}
       >
         + Add first professor

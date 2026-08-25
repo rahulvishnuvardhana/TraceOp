@@ -1,12 +1,13 @@
 'use client'
 
-import type { Contact } from '@/lib/types'
-import { needsFollowUp } from '@/lib/utils'
+import type { Contact, AIContext } from '@/lib/types'
+import { needsFollowUp, daysSinceEmailed } from '@/lib/utils'
 
 interface Props {
   contacts: Contact[]
-  doneTasks: number
-  totalTasks: number
+  followUpThreshold?: number
+  onJumpToContact?: (contact: Contact) => void
+  onOpenAI?: (ctx: AIContext) => void
 }
 
 interface StatCard {
@@ -18,7 +19,7 @@ interface StatCard {
   hint?: string
 }
 
-export default function PipelineStats({ contacts, doneTasks, totalTasks }: Props) {
+export default function PipelineStats({ contacts, followUpThreshold = 7, onJumpToContact, onOpenAI }: Props) {
   const total = contacts.length
   const emailed = contacts.filter(c =>
     ['Emailed', 'Followed up', 'Responded', 'Interview', 'Offer'].includes(c.status)
@@ -26,8 +27,10 @@ export default function PipelineStats({ contacts, doneTasks, totalTasks }: Props
   const active = contacts.filter(c => ['Responded', 'Followed up'].includes(c.status)).length
   const interview = contacts.filter(c => c.status === 'Interview').length
   const offers = contacts.filter(c => c.status === 'Offer').length
-  const followUpNeeded = contacts.filter(needsFollowUp).length
-  const taskPct = totalTasks ? Math.round((doneTasks / totalTasks) * 100) : 0
+  const overdueContacts = contacts
+    .filter(c => needsFollowUp(c, followUpThreshold))
+    .sort((a, b) => (daysSinceEmailed(b) ?? 0) - (daysSinceEmailed(a) ?? 0))
+  const followUpNeeded = overdueContacts.length
 
   const stats: StatCard[] = [
     {
@@ -72,7 +75,7 @@ export default function PipelineStats({ contacts, doneTasks, totalTasks }: Props
       bg: followUpNeeded > 0 ? 'var(--s-followed-bg)' : 'var(--surface-alt)',
       color: followUpNeeded > 0 ? 'var(--s-followed)' : 'var(--ink-muted)',
       dot: followUpNeeded > 0 ? 'var(--s-followed)' : 'var(--ink-muted)',
-      hint: followUpNeeded > 0 ? 'Silent 7+ days' : undefined,
+      hint: followUpNeeded > 0 ? `Silent ${followUpThreshold}+ days` : undefined,
     },
   ]
 
@@ -124,7 +127,7 @@ export default function PipelineStats({ contacts, doneTasks, totalTasks }: Props
               {s.value}
             </div>
             {s.hint && (
-              <div style={{ fontSize: '9px', color: s.color, fontFamily: 'var(--font-ibm-plex-mono)', opacity: 0.7 }}>
+              <div style={{ fontSize: '10px', color: s.color, fontFamily: 'var(--font-ibm-plex-mono)', opacity: 0.7 }}>
                 {s.hint}
               </div>
             )}
@@ -132,34 +135,65 @@ export default function PipelineStats({ contacts, doneTasks, totalTasks }: Props
         ))}
       </div>
 
-      {/* Task progress bar */}
-      <div className="flex items-center gap-3">
+      {/* Overdue follow-up banner */}
+      {followUpNeeded > 0 && (
         <div
-          className="flex-1 rounded-full overflow-hidden"
-          style={{ height: 5, background: 'var(--surface-alt)', border: '1px solid var(--line)' }}
+          className="rounded-xl px-3 py-2.5 flex flex-col gap-2"
+          style={{ background: 'var(--s-followed-bg)', border: '1px solid var(--s-followed)' }}
         >
           <div
-            className="h-full rounded-full"
-            style={{
-              width: `${taskPct}%`,
-              background: taskPct === 100
-                ? 'linear-gradient(90deg, #10B981 0%, #34D399 100%)'
-                : 'linear-gradient(90deg, var(--accent-dim) 0%, var(--accent) 60%, var(--gold) 100%)',
-              transition: 'width 0.5s ease',
-              boxShadow: taskPct > 0 ? '0 0 8px rgba(139,92,246,0.4)' : 'none',
-            }}
-          />
+            className="flex items-center gap-1.5"
+            style={{ color: 'var(--s-followed)', fontFamily: 'var(--font-ibm-plex-mono)', fontSize: '11px', fontWeight: 600 }}
+          >
+            <span>⏰</span>
+            {followUpNeeded} contact{followUpNeeded !== 1 ? 's' : ''} overdue for follow-up
+          </div>
+          <div className="flex flex-col gap-1.5">
+            {overdueContacts.slice(0, 5).map(c => {
+              const days = daysSinceEmailed(c)
+              return (
+                <div
+                  key={c.id}
+                  className="flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5"
+                  style={{ background: 'var(--surface)', border: '1px solid var(--line)' }}
+                >
+                  <div className="min-w-0 flex items-center gap-2">
+                    <span
+                      className="truncate"
+                      style={{ color: 'var(--ink)', fontFamily: 'var(--font-space-grotesk)', fontSize: '11px', fontWeight: 600 }}
+                    >
+                      {c.name || 'Unnamed'}
+                    </span>
+                    <span style={{ color: 'var(--ink-muted)', fontFamily: 'var(--font-ibm-plex-mono)', fontSize: '10px' }}>
+                      {days !== null ? `silent ${days}d` : ''}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {onJumpToContact && (
+                      <button
+                        onClick={() => onJumpToContact(c)}
+                        className="rounded-md px-2 py-1"
+                        style={{ background: 'var(--surface-alt)', color: 'var(--ink-soft)', fontFamily: 'var(--font-ibm-plex-mono)', fontSize: '10px' }}
+                      >
+                        Jump
+                      </button>
+                    )}
+                    {onOpenAI && (
+                      <button
+                        onClick={() => onOpenAI({ mode: 'email', contact: c })}
+                        className="rounded-md px-2 py-1"
+                        style={{ background: 'var(--line)', color: 'var(--accent-bright)', fontFamily: 'var(--font-ibm-plex-mono)', fontSize: '10px' }}
+                      >
+                        Draft follow-up
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
         </div>
-        <span
-          className="whitespace-nowrap tabular-nums"
-          style={{ color: 'var(--ink-muted)', fontFamily: 'var(--font-ibm-plex-mono)', fontSize: '11px' }}
-        >
-          {doneTasks}/{totalTasks} tasks ·{' '}
-          <span style={{ color: taskPct > 0 ? 'var(--accent-bright)' : 'var(--ink-muted)' }}>
-            {taskPct}%
-          </span>
-        </span>
-      </div>
+      )}
     </div>
   )
 }

@@ -21,21 +21,60 @@ const EXTRACT_PROMPT = `Extract every section from this resume and return ONLY a
 
 Return raw JSON only. No markdown fences. No explanation outside the JSON.`
 
-function buildGeneratePrompt(sections: Record<string, any>, format: string): string {
+interface TailorContact {
+  name?: string
+  dept?: string
+  area?: string
+  researchSummary?: string
+  topicKeywords?: string
+  recentPapers?: Array<{ title: string; url?: string; year?: string }>
+}
+
+function buildGeneratePrompt(sections: Record<string, any>, format: string, contact?: TailorContact): string {
   const p = sections.personal ?? {}
   const isModern = format === 'modern'
 
-  const contact = [p.email, p.phone, p.location, p.linkedin, p.github].filter(Boolean).join(' | ')
+  const contact_ = [p.email, p.phone, p.location, p.linkedin, p.github].filter(Boolean).join(' | ')
 
-  return `Generate a complete, professional, print-ready HTML resume.
+  const tailoringBlock = contact
+    ? `
 
-STYLE: ${isModern
-  ? 'Modern clean. Font: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, sans-serif. Section heading color: #7C3AED. Use subtle left border accent (3px solid #7C3AED) on section headers. Clean dividers.'
-  : 'ATS Professional. Font: Georgia, "Times New Roman", serif. Black and white only — no colors. Section headers in ALL CAPS with a thin 1px solid black bottom border. Traditional layout.'}
+--- TAILORING CONTEXT (do not print this section in the resume; use it only to guide the summary line) ---
+This resume is for an application to Professor ${contact.name || '(name)'} in the ${contact.dept || 'unknown'} department, who works on "${contact.area || 'unknown area'}".
+Research summary: ${contact.researchSummary || 'Not available'}
+Relevant keywords: ${contact.topicKeywords || 'none listed'}
+Relevant recent papers/projects: ${
+        contact.recentPapers?.length
+          ? contact.recentPapers.slice(0, 3).map(pp => `${pp.title}${pp.url ? ` (${pp.url})` : ''}`).join('; ')
+          : 'None listed — do not invent a specific paper reference'
+      }
+
+Tailoring instructions:
+- ONLY rewrite the Professional Summary line to reference this professor's research area, grounded in the student's actual stated skills/interests below — do not invent new experience.
+- If a relevant paper is listed above, you may reference at most one by its real title — never invent a paper title or URL. If none are listed, do not reference any specific paper.
+- Do NOT reorder, add, or remove any content in Education, Experience, Projects, Skills, or Additional — those sections must render exactly as if untailored.
+--- END TAILORING CONTEXT ---`
+    : ''
+
+  return `Generate a complete, print-ready HTML resume that reads as if the student laid it out themselves in Word or Google Docs — not as an AI-designed document.${tailoringBlock}
+
+WORDING — DO NOT REWRITE THE STUDENT'S CONTENT:
+- Reproduce the summary, bullet points, and descriptions EXACTLY as given in the content below. Do not rephrase, embellish, expand, or "improve" the wording.
+- Never insert generic resume-cliché phrases the student didn't write themselves: "leveraged", "spearheaded", "proven track record", "results-driven", "passionate about", "dynamic", "synergy", "utilized", "responsible for", "team player", "detail-oriented", "cutting-edge", "seamlessly", "robust solution". If a bullet is short or plain, leave it short and plain.
+- Do not add adjectives, adverbs, or filler clauses that aren't in the source text.
+- Do not convert straightforward statements into rhetorical "not just X, but Y" or "X, enabling Y" constructions.
+- Avoid em dashes (—) unless the student's own text already used one; prefer plain periods or commas.
+- Your only job on the text itself is: fix obvious typos, and reformat into the HTML structure below. Nothing else about the wording should change.
+
+STYLE — LOOK HAND-MADE, NOT TEMPLATED: ${isModern
+  ? 'Plain sans-serif (Arial, Helvetica, or system-ui) at 11-12px body size, like a resume typed in Google Docs. One quiet accent color used sparingly (e.g. for the name or section rules) — no gradients, no colored pill/badge shapes, no drop shadows, no icons. Section headers: simple bold text with a thin 1px bottom border, not boxes or backgrounds.'
+  : 'ATS Professional. Times New Roman or Georgia, 11-12px body. Pure black text on white, no color at all. Section headers in small caps or bold with a thin 1px bottom border. This should look exactly like a resume someone formatted by hand in Microsoft Word — plain, dense, no decorative elements.'}
+- No rounded corners, no box-shadows, no background-color fills, no icon glyphs, no letter-spacing tricks on body text.
+- Slight natural asymmetry is fine and expected (e.g. a section with only 2 bullets next to one with 5) — do not pad or trim content to make sections look balanced.
 
 --- CONTENT ---
 Name: ${p.name || ''}
-Contact: ${contact}
+Contact: ${contact_}
 
 PROFESSIONAL SUMMARY:
 ${sections.summary || ''}
@@ -133,15 +172,17 @@ export async function POST(request: Request) {
 
   // ── ACTION: generate ─────────────────────────────────────────
   if (body.action === 'generate') {
-    const { sections, format } = body
+    const { sections, format, contact } = body
     if (!sections) return Response.json({ error: 'No sections provided' }, { status: 400 })
 
     try {
       const res = await anthropic.messages.create({
-        model: 'claude-sonnet-4-6',
+        model: 'claude-sonnet-5',
         max_tokens: 6000,
-        system: 'You are an expert resume designer. Generate clean, professional, print-ready HTML resumes. Return only the HTML document — no explanations, no markdown.',
-        messages: [{ role: 'user', content: buildGeneratePrompt(sections, format ?? 'professional') }],
+        system: contact
+          ? 'You are formatting a student\'s own resume content into HTML — you are not a copywriter. Preserve their exact wording verbatim; only handle layout, structure, and typography. The result should look like a resume a student formatted themselves in Word, not an AI-designed document: plain, no decorative elements, natural asymmetry. When professor tailoring context is provided, you may adjust ONLY the summary line to reference their research area, grounded in the student\'s real background. Return only the HTML document — no explanations, no markdown.'
+          : 'You are formatting a student\'s own resume content into HTML — you are not a copywriter. Preserve their exact wording verbatim; only handle layout, structure, and typography. The result should look like a resume a student formatted themselves in Word, not an AI-designed document: plain, no decorative elements, natural asymmetry. Return only the HTML document — no explanations, no markdown.',
+        messages: [{ role: 'user', content: buildGeneratePrompt(sections, format ?? 'professional', contact) }],
       })
 
       const html = res.content[0].type === 'text' ? res.content[0].text.trim() : ''
