@@ -49,6 +49,7 @@
   --shadow-sm:  0 1px 3px rgba(0,0,0,0.5), 0 0 0 1px rgba(47,224,138,0.06);
   --shadow-md:  0 4px 16px rgba(0,0,0,0.55), 0 0 0 1px rgba(47,224,138,0.10);
   --shadow-lg:  0 8px 32px rgba(0,0,0,0.6), 0 0 0 1px rgba(47,224,138,0.12);
+  --shadow-float: 0 40px 120px rgba(0,0,0,0.55); /* dramatic lift for the landing product mockup */
   --glow-accent: 0 0 0 1px rgba(47,224,138,0.20), 0 0 18px rgba(47,224,138,0.12);
   --glow-gold:   0 0 0 1px rgba(245,179,75,0.20), 0 0 16px rgba(245,179,75,0.10);
 }
@@ -218,3 +219,28 @@ body {
 .ui-btn:hover:not(:disabled) { filter: brightness(1.08); }
 .ui-btn:active:not(:disabled) { transform: translateY(1px); }
 .ui-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* ── Motion (landing) ───────────────────────────────────────── */
+:root {
+  --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 0.35s;
+  --dur-mid: 0.6s;
+  --dur-slow: 0.9s;
+}
+
+html { scroll-behavior: smooth; }
+
+/* A hairline "motion cut" that draws in when revealed. */
+@keyframes draw-line { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.motion-cut { transform-origin: left center; }
+
+/* Respect the user's reduced-motion preference everywhere (belt + suspenders:
+   Framer Motion also honors this via useReducedMotion). */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

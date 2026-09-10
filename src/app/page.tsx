@@ -1,5 +1,81 @@
-import Overview from '@/components/dashboard/Overview'
+import LandingNav from '@/components/landing/LandingNav'
+import Hero from '@/components/landing/Hero'
+import Metrics from '@/components/landing/Metrics'
+import FeatureSection, { type Feature } from '@/components/landing/FeatureSection'
+import { HowItWorks, TrustSection, CTASection, Footer } from '@/components/landing/sections'
 
-export default function Home() {
-  return <Overview />
+const FEATURES: Feature[] = [
+  {
+    eyebrow: 'Analytics Dashboard',
+    title: 'Your search,',
+    accent: 'at a glance',
+    body: 'A live analytics dashboard for the whole search — response rate, interviews, offers and pipeline at a glance — with a ranked "next move" queue that surfaces follow-ups due, roles to assess and interviews to prep.',
+    bullets: [
+      'KPIs and charts: pipeline, activity, status mix and fit',
+      'A ranked "Do Next" queue across outreach + applications',
+      'Auto follow-up flags the moment a thread goes quiet',
+    ],
+    shot: '/shots/dashboard.png',
+    alt: 'VelEye analytics dashboard',
+  },
+  {
+    eyebrow: 'Jobs Intelligence',
+    title: 'Live roles,',
+    accent: 'fresh & fit-scored',
+    body: 'Openings pulled from public ATS boards, categorized by role and company tier, and re-checked every 12 hours so a closed posting never wastes your time.',
+    bullets: [
+      'Filter by location, freshness, role and company tier',
+      'A fit score — and the why — against your verified profile',
+      'Save straight into your co-op board to assess',
+    ],
+    shot: '/shots/jobs.png',
+    alt: 'VelEye Jobs discovery feed',
+    reverse: true,
+  },
+  {
+    eyebrow: 'Faculty Radar',
+    title: 'The whole faculty,',
+    accent: 'fit-scored',
+    body: 'A searchable directory of Northeastern faculty plus live OpenAlex discovery by research area — each match scored to you, with the exact keywords behind the score.',
+    bullets: [
+      '732 faculty, filter by college and department',
+      'See the matched terms and gaps behind every fit',
+      'Track one and it flows into your outreach pipeline',
+    ],
+    shot: '/shots/faculty.png',
+    alt: 'VelEye Faculty Radar directory',
+  },
+  {
+    eyebrow: 'Co-op Copilot',
+    title: 'Assess, pitch, tailor —',
+    accent: 'honestly',
+    body: 'Paste a job and get an honest fit read, a targeted pitch, and a tailored résumé where every bullet is traceable — with gaps surfaced instead of invented.',
+    bullets: [
+      'Eligibility-aware assessment and odds',
+      'Provenance-tagged résumé bullets',
+      'Gaps you answer, never fabricate',
+    ],
+    shot: '/shots/coop.png',
+    alt: 'VelEye Co-op copilot board',
+    reverse: true,
+  },
+]
+
+export default function Landing() {
+  return (
+    <>
+      <LandingNav />
+      <main>
+        <Hero />
+        <Metrics />
+        <div id="features">
+          {FEATURES.map(f => <FeatureSection key={f.eyebrow} {...f} />)}
+        </div>
+        <HowItWorks />
+        <TrustSection />
+        <CTASection />
+      </main>
+      <Footer />
+    </>
+  )
 }

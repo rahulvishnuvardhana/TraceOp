@@ -129,7 +129,7 @@ export default function FacultyFeed() {
         title="Faculty"
         accent="Radar"
         subtitle={mode === 'directory'
-          ? <>Browse the Northeastern faculty directory, fit-scored to you. {dirLoading ? 'Loading…' : <span style={{ color: 'var(--accent-bright)' }}>{filteredDir.length} shown</span>}</>
+          ? <>Browse the Northeastern faculty directory, fit-scored to you. {dirLoading ? 'Loading…' : dirEmpty ? <span style={{ color: 'var(--gold)' }}>directory unavailable</span> : <span style={{ color: 'var(--accent-bright)' }}>{filteredDir.length} shown</span>}</>
           : 'Discover NU faculty by research area from OpenAlex — open academic data. No scraping.'}
       >
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -170,8 +170,12 @@ export default function FacultyFeed() {
       {mode === 'directory' && (
         <>
           {dirEmpty && !dirLoading && (
-            <Card style={{ marginBottom: 12 }}>
-              <div style={{ fontFamily: mono, fontSize: 13, color: 'var(--ink-soft)' }}>The faculty directory is empty. Run <span style={{ color: 'var(--accent-bright)' }}>node scripts/scrape-neu-faculty.mjs</span> (after applying the migration), or switch to <b>Research search</b> to discover faculty live via OpenAlex.</div>
+            <Card style={{ marginBottom: 12, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
+              <div style={{ fontFamily: mono, fontSize: 13, color: 'var(--ink-soft)', lineHeight: 1.6 }}>
+                <div style={{ color: 'var(--ink)', fontWeight: 600, marginBottom: 2 }}>Directory unavailable right now</div>
+                The Northeastern faculty directory couldn&apos;t load. You can still discover faculty live by research area via OpenAlex.
+              </div>
+              <Button onClick={() => setMode('search')}>Search live instead →</Button>
             </Card>
           )}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>

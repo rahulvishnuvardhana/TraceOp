@@ -40,7 +40,7 @@ export default function Overview() {
   const dueCount = items.filter(i => i.action === 'follow-up').length
   const hasData = items.length > 0
 
-  const goTo = (kind: string, action: string) => router.push(ACTION_CFG[action]?.href(kind) ?? '/')
+  const goTo = (kind: string, action: string) => router.push(ACTION_CFG[action]?.href(kind) ?? '/dashboard')
 
   // A compact status-only row for the IN FLIGHT / CLOSED lanes.
   const StatusRow = (i: DashItem) => (

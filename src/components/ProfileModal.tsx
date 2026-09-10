@@ -238,7 +238,7 @@ export default function ProfileModal({ isOpen, profile, onSave }: Props) {
               </div>
             </div>
 
-            <div className="flex gap-2">
+            <form className="flex gap-2" onSubmit={e => e.preventDefault()}>
               <input
                 type={showKey ? 'text' : 'password'}
                 value={form.apiKey}
@@ -266,7 +266,7 @@ export default function ProfileModal({ isOpen, profile, onSave }: Props) {
               >
                 {showKey ? 'Hide' : 'Show'}
               </button>
-            </div>
+            </form>
 
             {keyHint && (
               <div style={{ fontSize: '11px', fontFamily: 'var(--font-ibm-plex-mono)', color: hasKey ? '#6EE7B7' : '#FCA5A5' }}>

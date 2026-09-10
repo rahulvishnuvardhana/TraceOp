@@ -51,4 +51,7 @@ next-env.d.ts
 # verification / reference screenshots (artifacts; some contain scraped faculty emails — never commit)
 /*.png
 
+# design-reference captures (competitor sites — inspiration only, never committed or shipped)
+/reference
+
 .vercel

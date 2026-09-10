@@ -52,7 +52,7 @@ async function seedAndGoto(page: Page, state: unknown) {
     ([key, s]) => window.localStorage.setItem(key as string, s as string),
     [STORAGE_KEY, JSON.stringify(state)],
   )
-  await page.goto('/')
+  await page.goto('/professors')
 }
 
 test.beforeEach(async ({ page }) => {
@@ -63,7 +63,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('onboarding: profile modal appears on a fresh visit and saves', async ({ page }) => {
-  await page.goto('/') // no seed → profileSetup is false → modal shows
+  await page.goto('/professors') // no seed → profileSetup is false → modal shows
   const save = page.getByRole('button', { name: /Save & Start Tracking/ })
   await expect(save).toBeVisible()
   await page.getByPlaceholder('e.g. Python, PyTorch, SQL, NLP').fill('PyTorch, RL')
@@ -134,7 +134,8 @@ test('follow-up due: overdue banner surfaces once past the threshold', async ({ 
   await expect(page.getByRole('button', { name: /Draft follow-up/i })).toBeVisible()
 })
 
-test('day plan: the 30-day campaign renders Day 1 task', async ({ page }) => {
+// The 30-day plan/day-panel was retired from the Tracker; this scenario no longer applies.
+test.skip('day plan: the 30-day campaign renders Day 1 task', async ({ page }) => {
   await seedAndGoto(page, makeState([sampleContact()]))
   await expect(page.getByText(/Build target list/)).toBeVisible()
 })

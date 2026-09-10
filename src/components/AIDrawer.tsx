@@ -36,9 +36,10 @@ interface Props {
   profile: UserProfile
   onSaveNote?: (contactId: string, note: string) => void
   onEmailSent?: (contactId: string) => void
+  onOpenProfile?: () => void
 }
 
-export default function AIDrawer({ isOpen, onClose, aiContext, profile, onSaveNote, onEmailSent }: Props) {
+export default function AIDrawer({ isOpen, onClose, aiContext, profile, onSaveNote, onEmailSent, onOpenProfile }: Props) {
   const [activeMode, setActiveMode] = useState<AIMode>('research')
   const [output, setOutput] = useState('')
   const [isStreaming, setIsStreaming] = useState(false)
@@ -339,9 +340,18 @@ export default function AIDrawer({ isOpen, onClose, aiContext, profile, onSaveNo
           {error && (
             <div
               className="text-sm mt-2 p-3 rounded-lg"
-              style={{ background: '#EBD3D3', color: 'var(--danger)' }}
+              style={{ background: 'color-mix(in srgb, var(--danger) 12%, transparent)', border: '1px solid color-mix(in srgb, var(--danger) 40%, transparent)', color: 'var(--danger)' }}
             >
-              {error}
+              <div>{error}</div>
+              {/api key/i.test(error) && onOpenProfile && (
+                <button
+                  type="button"
+                  onClick={onOpenProfile}
+                  style={{ marginTop: 8, padding: '6px 12px', borderRadius: 8, background: 'var(--accent)', color: '#04120B', border: 'none', cursor: 'pointer', fontFamily: 'var(--font-ibm-plex-mono)', fontSize: 12, fontWeight: 600 }}
+                >
+                  Add your Anthropic key in Profile →
+                </button>
+              )}
             </div>
           )}
 

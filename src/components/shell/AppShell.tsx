@@ -1,10 +1,12 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { useState, useEffect, type ReactNode } from 'react'
 import { usePathname } from 'next/navigation'
+import TopBar from './TopBar'
+import CommandPalette from './CommandPalette'
 
 const NAV = [
-  { href: '/', label: 'Dashboard', icon: 'dashboard' },
+  { href: '/dashboard', label: 'Dashboard', icon: 'dashboard' },
   { href: '/jobs', label: 'Jobs', icon: 'jobs' },
   { href: '/faculty', label: 'Faculty Radar', icon: 'faculty' },
   { href: '/professors', label: 'Tracker', icon: 'professors' },
@@ -30,6 +32,15 @@ const mono = 'var(--font-ibm-plex-mono)'
 
 export default function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname() || '/'
+  const [paletteOpen, setPaletteOpen] = useState(false)
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPaletteOpen(o => !o) }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 
   return (
     <div style={{ display: 'flex', minHeight: '100vh' }}>
@@ -39,7 +50,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
           position: 'sticky', top: 0, height: '100vh', display: 'flex', flexDirection: 'column', padding: '20px 14px',
         }}
       >
-        <a href="/" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 9, padding: '0 8px 20px' }}>
+        <a href="/dashboard" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 9, padding: '0 8px 20px' }}>
           <span
             style={{
               width: 27, height: 27, borderRadius: 8, background: 'var(--accent)', display: 'grid', placeItems: 'center',
@@ -81,7 +92,12 @@ export default function AppShell({ children }: { children: ReactNode }) {
         </div>
       </aside>
 
-      <main style={{ flex: 1, minWidth: 0 }}>{children}</main>
+      <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+        <TopBar onOpenPalette={() => setPaletteOpen(true)} />
+        <main style={{ flex: 1, minWidth: 0 }}>{children}</main>
+      </div>
+
+      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
     </div>
   )
 }

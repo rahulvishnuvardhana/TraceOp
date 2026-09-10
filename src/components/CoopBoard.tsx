@@ -84,7 +84,7 @@ export default function CoopBoard() {
 
       {!profile.name && (
         <div style={{ marginBottom: 18, padding: '10px 14px', borderRadius: 8, background: 'var(--accent-soft)', color: 'var(--ink-soft)', fontSize: 12.5, fontFamily: mono }}>
-          Tip: set up your profile on the <a href="/" style={{ color: 'var(--accent-bright)' }}>Tracker page</a> so assessments can compare the job to your skills.
+          Tip: set up your profile on the <a href="/professors" style={{ color: 'var(--accent-bright)' }}>Tracker page</a> so assessments can compare the job to your skills.
         </div>
       )}
 

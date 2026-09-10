@@ -36,12 +36,30 @@ colors:
   status-offer: "#4ADE80"
   status-declined: "#F87171"
 typography:
+  display-mega:
+    fontFamily: "Big Shoulders Display, sans-serif"
+    fontSize: "clamp(44px, 9vw, 108px)"
+    fontWeight: 800
+    lineHeight: 0.88
+    letterSpacing: "-0.01em"
   display-hero:
     fontFamily: "Big Shoulders Display, sans-serif"
     fontSize: "clamp(40px, 6.5vw, 72px)"
     fontWeight: 800
     lineHeight: 0.9
     letterSpacing: "-0.005em"
+  display-stat:
+    fontFamily: "Big Shoulders Display, sans-serif"
+    fontSize: "clamp(34px, 4vw, 52px)"
+    fontWeight: 800
+    lineHeight: 1
+    letterSpacing: "normal"
+  display-section:
+    fontFamily: "Big Shoulders Display, sans-serif"
+    fontSize: "clamp(30px, 4vw, 46px)"
+    fontWeight: 800
+    lineHeight: 0.95
+    letterSpacing: "normal"
   display:
     fontFamily: "Space Grotesk, sans-serif"
     fontSize: "clamp(1.6rem, 3vw, 1.9rem)"

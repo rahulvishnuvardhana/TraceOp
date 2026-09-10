@@ -265,6 +265,7 @@ export default function Tracker() {
         onClose={() => setAiOpen(false)}
         aiContext={aiContext}
         profile={state.profile}
+        onOpenProfile={() => { setAiOpen(false); setShowProfile(true) }}
         onSaveNote={(contactId, note) => {
           update(s => ({
             ...s,
