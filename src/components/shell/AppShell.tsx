@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, type ReactNode } from 'react'
+import { useState, useEffect, type ReactNode, type CSSProperties } from 'react'
 import { usePathname } from 'next/navigation'
 import TopBar from './TopBar'
 import CommandPalette from './CommandPalette'
@@ -33,6 +33,8 @@ const mono = 'var(--font-ibm-plex-mono)'
 export default function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname() || '/'
   const [paletteOpen, setPaletteOpen] = useState(false)
+  const [isMobile, setIsMobile] = useState(false)
+  const [drawerOpen, setDrawerOpen] = useState(false)
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -42,14 +44,24 @@ export default function AppShell({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 768px)')
+    const update = () => setIsMobile(mq.matches)
+    update()
+    mq.addEventListener('change', update)
+    return () => mq.removeEventListener('change', update)
+  }, [])
+
+  // Close the mobile drawer whenever the route changes.
+  useEffect(() => { setDrawerOpen(false) }, [pathname])
+
+  const asideStyle: CSSProperties = isMobile
+    ? { width: 216, borderRight: '1px solid var(--line)', background: 'var(--surface)', display: 'flex', flexDirection: 'column', padding: '20px 14px', position: 'fixed', left: 0, top: 0, height: '100vh', zIndex: 60, transform: drawerOpen ? 'translateX(0)' : 'translateX(-100%)', transition: 'transform 0.22s ease', boxShadow: drawerOpen ? 'var(--shadow-float)' : 'none' }
+    : { width: 216, flexShrink: 0, borderRight: '1px solid var(--line)', background: 'var(--surface)', position: 'sticky', top: 0, height: '100vh', display: 'flex', flexDirection: 'column', padding: '20px 14px' }
+
   return (
     <div style={{ display: 'flex', minHeight: '100vh' }}>
-      <aside
-        style={{
-          width: 216, flexShrink: 0, borderRight: '1px solid var(--line)', background: 'var(--surface)',
-          position: 'sticky', top: 0, height: '100vh', display: 'flex', flexDirection: 'column', padding: '20px 14px',
-        }}
-      >
+      <aside style={asideStyle}>
         <a href="/dashboard" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 9, padding: '0 8px 20px' }}>
           <span
             style={{
@@ -92,8 +104,12 @@ export default function AppShell({ children }: { children: ReactNode }) {
         </div>
       </aside>
 
+      {isMobile && drawerOpen && (
+        <div onClick={() => setDrawerOpen(false)} style={{ position: 'fixed', inset: 0, background: 'rgba(3,6,7,0.6)', zIndex: 55 }} />
+      )}
+
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-        <TopBar onOpenPalette={() => setPaletteOpen(true)} />
+        <TopBar onOpenPalette={() => setPaletteOpen(true)} onOpenNav={() => setDrawerOpen(true)} showMenu={isMobile} />
         <main style={{ flex: 1, minWidth: 0 }}>{children}</main>
       </div>
 

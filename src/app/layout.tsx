@@ -1,7 +1,8 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import { Inter, Space_Grotesk, IBM_Plex_Mono, Big_Shoulders } from 'next/font/google'
 import './globals.css'
 import ConsentGate from '@/components/ConsentGate'
+import PWARegister from '@/components/PWARegister'
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' })
 const spaceGrotesk = Space_Grotesk({ subsets: ['latin'], variable: '--font-space-grotesk' })
@@ -30,6 +31,14 @@ export const metadata: Metadata = {
     title: 'VelEye: Your RA/TA + co-op position-hunt copilot',
     description: 'An analytics dashboard for your RA/TA + co-op search: fit-scored roles, a Northeastern faculty directory, and honest AI that never fabricates.',
   },
+  appleWebApp: { capable: true, title: 'VelEye', statusBarStyle: 'black-translucent' },
+  icons: { apple: '/apple-icon.png' },
+}
+
+export const viewport: Viewport = {
+  themeColor: '#06090A',
+  width: 'device-width',
+  initialScale: 1,
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -41,6 +50,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-full bg-bg text-ink">
         {children}
         <ConsentGate />
+        <PWARegister />
       </body>
     </html>
   )
