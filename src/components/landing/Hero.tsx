@@ -51,7 +51,7 @@ export default function Hero() {
 
           <RevealItem>
             <p style={{ maxWidth: 680, margin: '24px auto 0', fontFamily: mono, fontSize: 15.5, lineHeight: 1.7, color: 'var(--ink-soft)' }}>
-              VelEye turns the RA/TA and co-op search into a calm control room — fit-scored roles from public boards, a searchable Northeastern faculty directory, and honest AI that drafts your outreach without ever fabricating your résumé.
+              VelEye turns the RA/TA and co-op search into a calm control room. Fit-scored roles from public boards, a searchable Northeastern faculty directory, and honest AI that drafts your outreach without ever fabricating your resume.
             </p>
           </RevealItem>
 

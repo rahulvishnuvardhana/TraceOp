@@ -49,10 +49,10 @@ const FEATURES: Feature[] = [
     eyebrow: 'Co-op Copilot',
     title: 'Assess, pitch, tailor —',
     accent: 'honestly',
-    body: 'Paste a job and get an honest fit read, a targeted pitch, and a tailored résumé where every bullet is traceable — with gaps surfaced instead of invented.',
+    body: 'Paste a job and get an honest fit read, a targeted pitch, and a tailored resume where every bullet is traceable, with gaps surfaced instead of invented.',
     bullets: [
       'Eligibility-aware assessment and odds',
-      'Provenance-tagged résumé bullets',
+      'Provenance-tagged resume bullets',
       'Gaps you answer, never fabricate',
     ],
     shot: '/shots/coop.png',

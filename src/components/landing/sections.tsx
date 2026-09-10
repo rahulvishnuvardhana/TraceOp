@@ -18,7 +18,7 @@ function SectionHead({ eyebrow, title, accent, sub }: { eyebrow: string; title: 
 }
 
 const STEPS = [
-  { n: '01', t: 'Set your verified profile', b: 'Paste your résumé once. VelEye locks in your real skills, gaps, and eligibility — the ground truth every draft must obey.' },
+  { n: '01', t: 'Set your verified profile', b: 'Paste your resume once. VelEye locks in your real skills, gaps, and eligibility. That is the ground truth every draft must obey.' },
   { n: '02', t: 'Discover fit-scored roles & faculty', b: 'Live co-op roles from public ATS boards and 732 Northeastern faculty, each scored against your profile with the matched keywords shown.' },
   { n: '03', t: 'Act on your next move', b: 'The dashboard ranks what needs you now — draft honest outreach, track every reply, and never let a follow-up go cold.' },
 ]
@@ -26,7 +26,7 @@ const STEPS = [
 export function HowItWorks() {
   return (
     <section id="how" style={{ maxWidth: 1120, margin: '0 auto', padding: '72px 24px 40px' }}>
-      <SectionHead eyebrow="How it works" title="From résumé to" accent="offer" sub="Three moves. No spreadsheets, no guesswork, no fabrication." />
+      <SectionHead eyebrow="How it works" title="From resume to" accent="offer" sub="Three moves. No spreadsheets, no guesswork, no fabrication." />
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 18 }}>
         {STEPS.map((s, i) => (
           <Reveal key={s.n} delay={i * 0.08}>
@@ -43,7 +43,7 @@ export function HowItWorks() {
 }
 
 const TRUST = [
-  { t: 'Never fabricates', b: 'Every résumé bullet traces to a fact you control. Missing evidence becomes a [gap] to answer — not an invention.' },
+  { t: 'Never fabricates', b: 'Every resume bullet traces to a fact you control. Missing evidence becomes a [gap] to answer, not an invention.' },
   { t: 'Sanctioned sources only', b: 'OpenAlex, public ATS boards, NSF & NIH. No scraping of gated data, no LinkedIn harvesting, no grey-area feeds.' },
   { t: 'Eligibility-first', b: 'Drafts respect your real status — visa, CPT/OPT, graduation — so you never pitch a role you can’t take.' },
   { t: 'Your data, your browser', b: 'Your profile and pipeline live in local storage. The knowledge base is opt-in and server-side only.' },
@@ -105,8 +105,14 @@ export function Footer() {
           <span style={{ fontFamily: 'var(--font-space-grotesk)', fontWeight: 700, fontSize: 15, color: 'var(--ink)' }}>Vel<span style={{ color: 'var(--accent-bright)' }}>Eye</span></span>
           <span style={{ fontFamily: mono, fontSize: 11, color: 'var(--ink-muted)', marginLeft: 8 }}>RA/TA + co-op copilot</span>
         </div>
-        <div style={{ fontFamily: mono, fontSize: 11, color: 'var(--ink-muted)', textAlign: 'right', lineHeight: 1.6 }}>
-          Built for Northeastern students · Public, sanctioned data only<br />Not affiliated with or endorsed by Northeastern University.
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 8 }}>
+          <div style={{ display: 'flex', gap: 16, fontFamily: mono, fontSize: 11.5 }}>
+            <a href="/privacy" style={{ color: 'var(--ink-soft)', textDecoration: 'none' }}>Privacy</a>
+            <a href="/terms" style={{ color: 'var(--ink-soft)', textDecoration: 'none' }}>Terms</a>
+          </div>
+          <div style={{ fontFamily: mono, fontSize: 11, color: 'var(--ink-muted)', textAlign: 'right', lineHeight: 1.6 }}>
+            Built for Northeastern students · Public, sanctioned data only<br />Not affiliated with or endorsed by Northeastern University.
+          </div>
         </div>
       </div>
     </footer>

@@ -11,7 +11,7 @@ const STATS: { to: number; suffix?: string; label: string }[] = [
   { to: 732, label: 'Northeastern faculty indexed' },
   { to: 3450, suffix: '+', label: 'live roles tracked & refreshed' },
   { to: 100, suffix: '%', label: 'sanctioned public sources' },
-  { to: 0, label: 'fabricated résumé bullets' },
+  { to: 0, label: 'fabricated resume bullets' },
 ]
 
 function CountUp({ to, suffix = '' }: { to: number; suffix?: string }) {
