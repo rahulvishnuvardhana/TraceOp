@@ -58,7 +58,7 @@ export default function FeatureSection({ eyebrow, title, accent, body, bullets, 
               <span style={{ width: 8, height: 8, borderRadius: 999, background: '#2FE08A' }} />
             </div>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={shot} alt={alt} style={{ display: 'block', width: '100%', height: 'auto' }} />
+            <img src={shot} alt={alt} loading="lazy" decoding="async" width={1440} height={900} style={{ display: 'block', width: '100%', height: 'auto' }} />
           </div>
         </Reveal>
       </div>

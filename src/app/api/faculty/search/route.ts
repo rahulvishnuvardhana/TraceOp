@@ -1,4 +1,5 @@
 import type { FacultyMatch } from '@/lib/types'
+import { rateLimit, clientIp } from '@/lib/rateLimit'
 
 export const maxDuration = 20
 
@@ -12,6 +13,9 @@ const MAILTO = 'contact@veleye.app'
 interface Acc { name: string; openAlexId: string; worksCount: number; citations: number; sampleTitle: string; topics: Set<string> }
 
 export async function POST(request: Request) {
+  const rl = rateLimit(`faculty:${clientIp(request)}`, 30, 5 * 60 * 1000)
+  if (!rl.ok) return Response.json({ error: 'Too many searches. Please wait a moment.' }, { status: 429, headers: { 'Retry-After': String(rl.retryAfter) } })
+
   let body: { query?: string }
   try {
     body = await request.json()

@@ -2,8 +2,18 @@ import Anthropic from '@anthropic-ai/sdk'
 import { retrieveNorms } from '@/lib/rag'
 import { buildPrompt, type PromptInput } from '@/lib/prompts'
 import { COPILOT_RULES, verifiedProfileText, KNOWN_GAPS } from '@/lib/verifiedProfile'
+import { rateLimit, clientIp } from '@/lib/rateLimit'
 
 export async function POST(request: Request) {
+  // AI calls are expensive: cap at 20 per 5 minutes per IP.
+  const rl = rateLimit(`ai:${clientIp(request)}`, 20, 5 * 60 * 1000)
+  if (!rl.ok) {
+    return new Response(JSON.stringify({ error: 'You are going a bit fast. Please wait a moment and try again.' }), {
+      status: 429,
+      headers: { 'Content-Type': 'application/json', 'Retry-After': String(rl.retryAfter) },
+    })
+  }
+
   let body: PromptInput
   try {
     body = await request.json()

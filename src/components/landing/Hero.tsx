@@ -84,7 +84,7 @@ export default function Hero() {
                 <span style={{ marginLeft: 12, fontFamily: mono, fontSize: 11, color: 'var(--ink-muted)' }}>veleye.app / dashboard</span>
               </div>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/shots/dashboard.png" alt="VelEye analytics dashboard" style={{ display: 'block', width: '100%', height: 'auto' }} />
+              <img src="/shots/dashboard.png" alt="VelEye analytics dashboard" width={1440} height={900} decoding="async" fetchPriority="high" style={{ display: 'block', width: '100%', height: 'auto' }} />
             </div>
           </motion.div>
         </div>

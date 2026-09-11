@@ -9,10 +9,14 @@
 import { fetchJobs, SEED_BOARDS } from '@/lib/jobsSources'
 import { queryJobs, decorateJob, isJobsDbConfigured } from '@/lib/jobsStore'
 import type { Company, JobPosting } from '@/lib/types'
+import { rateLimit, clientIp } from '@/lib/rateLimit'
 
 export const maxDuration = 20
 
 export async function POST(request: Request) {
+  const rl = rateLimit(`jobs:${clientIp(request)}`, 100, 5 * 60 * 1000)
+  if (!rl.ok) return Response.json({ error: 'Too many requests. Please wait a moment.' }, { status: 429, headers: { 'Retry-After': String(rl.retryAfter) } })
+
   let body: { companies?: Company[]; country?: string; limit?: number } = {}
   try { body = await request.json() } catch { /* empty body ok */ }
   const country = body.country || 'US'

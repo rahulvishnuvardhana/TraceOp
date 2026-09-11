@@ -4,6 +4,7 @@ import { useState, useEffect, type ReactNode, type CSSProperties } from 'react'
 import { usePathname } from 'next/navigation'
 import TopBar from './TopBar'
 import CommandPalette from './CommandPalette'
+import FeedbackPrompt from '@/components/FeedbackPrompt'
 
 const NAV = [
   { href: '/dashboard', label: 'Dashboard', icon: 'dashboard' },
@@ -114,6 +115,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
       </div>
 
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
+      <FeedbackPrompt />
     </div>
   )
 }

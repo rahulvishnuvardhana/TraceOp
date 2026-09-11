@@ -8,7 +8,7 @@ colors:
   surface-high: "#1B2823"
   ink: "#E6EDEA"
   ink-soft: "#8FA39A"
-  ink-muted: "#55625B"
+  ink-muted: "#78857D"
   neon-green: "#2FE08A"
   neon-green-bright: "#5CF0A8"
   neon-green-dim: "#16A34A"
