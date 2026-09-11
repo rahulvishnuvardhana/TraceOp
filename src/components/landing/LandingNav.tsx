@@ -30,8 +30,8 @@ export default function LandingNav() {
     >
       <nav style={{ maxWidth: 1200, margin: '0 auto', padding: '14px 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
         <a href="#top" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 9 }}>
-          <span style={{ width: 27, height: 27, borderRadius: 8, background: 'var(--accent)', display: 'grid', placeItems: 'center', color: '#04120B', fontFamily: 'var(--font-space-grotesk)', fontWeight: 800, fontSize: 15, boxShadow: 'var(--glow-accent)' }}>V</span>
-          <span style={{ fontFamily: 'var(--font-space-grotesk)', fontWeight: 700, fontSize: 17, color: 'var(--ink)' }}>Vel<span style={{ color: 'var(--accent-bright)' }}>Eye</span></span>
+          <span style={{ width: 27, height: 27, borderRadius: 8, background: 'var(--accent)', display: 'grid', placeItems: 'center', color: '#04120B', fontFamily: 'var(--font-space-grotesk)', fontWeight: 800, fontSize: 15, boxShadow: 'var(--glow-accent)' }}>T</span>
+          <span style={{ fontFamily: 'var(--font-space-grotesk)', fontWeight: 700, fontSize: 17, color: 'var(--ink)' }}>Trace<span style={{ color: 'var(--accent-bright)' }}>Op</span></span>
         </a>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>

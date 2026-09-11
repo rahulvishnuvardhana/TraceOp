@@ -177,7 +177,7 @@ interface GitHubCandidate {
 
 const GH_HEADERS = {
   'Accept': 'application/vnd.github+json',
-  'User-Agent': 'VelEye/1.0',
+  'User-Agent': 'TraceOp/1.0',
 }
 
 async function fetchWithTimeout(url: string, ms = 4000): Promise<Response> {
@@ -309,7 +309,7 @@ export async function POST(request: Request) {
 
   if (targetUrl) {
     // Falls back to a shared default key so Smart Paste's scraping step works with no setup —
-    // the free version of VelEye shouldn't require visitors to bring their own Firecrawl key
+    // the free version of TraceOp shouldn't require visitors to bring their own Firecrawl key
     const firecrawlKey = body.firecrawlApiKey?.trim() || process.env.FIRECRAWL_API_KEY
     if (!firecrawlKey) {
       return Response.json({ error: 'Scraping is temporarily unavailable — no Firecrawl key configured.' }, { status: 503 })

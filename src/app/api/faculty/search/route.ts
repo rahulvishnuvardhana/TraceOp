@@ -8,7 +8,7 @@ export const maxDuration = 20
 // authors. No directory scraping.
 const OPENALEX = 'https://api.openalex.org'
 const NEU_ID = 'I12912129' // Northeastern University
-const MAILTO = 'contact@veleye.app'
+const MAILTO = 'contact@traceop.app'
 
 interface Acc { name: string; openAlexId: string; worksCount: number; citations: number; sampleTitle: string; topics: Set<string> }
 
@@ -30,7 +30,7 @@ export async function POST(request: Request) {
     `&search=${encodeURIComponent(query)}&per-page=50&sort=cited_by_count:desc&mailto=${MAILTO}`
 
   try {
-    const res = await fetch(url, { headers: { Accept: 'application/json', 'User-Agent': 'VelEye/1.0 (mailto:contact@veleye.app)' } })
+    const res = await fetch(url, { headers: { Accept: 'application/json', 'User-Agent': 'TraceOp/1.0 (mailto:contact@traceop.app)' } })
     if (!res.ok) return Response.json({ error: `OpenAlex ${res.status}` }, { status: 502 })
     const data = await res.json()
 

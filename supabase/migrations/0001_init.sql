@@ -1,4 +1,4 @@
--- VelEye — initial schema for the RA/TA position-hunt copilot.
+-- TraceOp — initial schema for the RA/TA position-hunt copilot.
 -- Run in the Supabase SQL editor (or `supabase db push`).
 -- Storage layer for: professor intel, RAG embeddings, email threads,
 -- follow-up drafts (approve-before-send), alerts, and Web Push subs.

@@ -1,6 +1,6 @@
-# VelEye MCP server
+# TraceOp MCP server
 
-Drive your VelEye job search from any MCP client (Claude Code, Claude Desktop). Stateless tools — no database needed.
+Drive your TraceOp job search from any MCP client (Claude Code, Claude Desktop). Stateless tools — no database needed.
 
 ## Tools
 - `search_jobs({ companies?, query?, freshnessDays? })` — open roles from public company ATS boards (Greenhouse/Lever/Ashby). No scraping.
@@ -9,7 +9,7 @@ Drive your VelEye job search from any MCP client (Claude Code, Claude Desktop). 
 - `tailor_resume({ jobDescription, profile? })` — tailoring advice with per-bullet provenance + gap questions.
 
 ## Config
-Set `ANTHROPIC_API_KEY` in the env, or drop a `veleye.config.json` in the working directory:
+Set `ANTHROPIC_API_KEY` in the env, or drop a `traceop.config.json` in the working directory:
 
 ```json
 {
@@ -28,7 +28,7 @@ Add to your MCP config (`.mcp.json` for Claude Code, or Claude Desktop's config)
 ```json
 {
   "mcpServers": {
-    "veleye": {
+    "traceop": {
       "command": "node",
       "args": ["C:/Users/irumb/OneDrive/Documents/ta-tracker/mcp/veleye-mcp.mjs"],
       "env": { "ANTHROPIC_API_KEY": "sk-ant-..." }

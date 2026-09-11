@@ -2,8 +2,8 @@ import type { Metadata } from 'next'
 import LegalShell, { H2, P, UL, LI } from '@/components/legal/LegalShell'
 
 export const metadata: Metadata = {
-  title: 'Privacy Policy | VelEye',
-  description: 'How VelEye handles your data. Your search data stays in your browser. No accounts, no selling of data, and no advertising cookies.',
+  title: 'Privacy Policy | TraceOp',
+  description: 'How TraceOp handles your data. Your search data stays in your browser. No accounts, no selling of data, and no advertising cookies.',
 }
 
 const note: React.CSSProperties = {
@@ -22,7 +22,7 @@ export default function PrivacyPage() {
         details are marked with square brackets.
       </div>
 
-      <P>VelEye is a student project. It is a tool that helps students run a research assistant, teaching assistant, and co-op search. This policy explains what information VelEye handles and how.</P>
+      <P>TraceOp is a student project. It is a tool that helps students run a research assistant, teaching assistant, and co-op search. This policy explains what information TraceOp handles and how.</P>
 
       <H2>The short version</H2>
       <UL>
@@ -46,10 +46,10 @@ export default function PrivacyPage() {
       <P>We do not create user accounts and we do not store your profile or your saved items on our servers.</P>
 
       <H2>When you use AI features</H2>
-      <P>When you ask VelEye to draft an email, write a pitch, assess a job, or help with your resume, the text needed for that task is sent to Anthropic, the company that provides the AI model. The request uses your own Anthropic API key when you add one, or the app key when one is set. Anthropic processes that text under its own terms. Do not enter information that you do not want sent for processing.</P>
+      <P>When you ask TraceOp to draft an email, write a pitch, assess a job, or help with your resume, the text needed for that task is sent to Anthropic, the company that provides the AI model. The request uses your own Anthropic API key when you add one, or the app key when one is set. Anthropic processes that text under its own terms. Do not enter information that you do not want sent for processing.</P>
 
       <H2>Where the data comes from</H2>
-      <P>VelEye uses public and sanctioned sources only. Job postings come from public applicant tracking boards such as Greenhouse, Lever, and Ashby. Faculty and research information comes from OpenAlex, NSF, NIH, and public university directory pages. Faculty directory entries are public information published by the university and the faculty pages themselves.</P>
+      <P>TraceOp uses public and sanctioned sources only. Job postings come from public applicant tracking boards such as Greenhouse, Lever, and Ashby. Faculty and research information comes from OpenAlex, NSF, NIH, and public university directory pages. Faculty directory entries are public information published by the university and the faculty pages themselves.</P>
 
       <H2>Cookies and analytics</H2>
       <P>We do not use advertising cookies and we do not track you across other websites. We use a cookieless analytics tool that counts page views and basic usage so we can improve the app. Local storage is used to run the app on your device, not to profile you. A short consent notice appears on your first visit.</P>
@@ -61,11 +61,11 @@ export default function PrivacyPage() {
       <UL>
         <LI>You can clear your local data at any time from your browser settings or the reset action in the app.</LI>
         <LI>You can ask us to remove feedback that you sent. Use the contact below.</LI>
-        <LI>If you are a faculty member and want your public directory entry removed from VelEye, contact us and we will remove it.</LI>
+        <LI>If you are a faculty member and want your public directory entry removed from TraceOp, contact us and we will remove it.</LI>
       </UL>
 
       <H2>Children</H2>
-      <P>VelEye is built for university students and is not directed at children under 13.</P>
+      <P>TraceOp is built for university students and is not directed at children under 13.</P>
 
       <H2>Changes to this policy</H2>
       <P>We may update this policy as the app changes. The date at the top shows the last update. Please check back from time to time.</P>

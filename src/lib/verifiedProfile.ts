@@ -47,7 +47,7 @@ PROFESSIONAL EXPERIENCE: Software Engineer, Data Warehouse and Reporting, Hexawa
 
 PROJECTS:
 - LEO API Intelligence: bidirectional 2-layer LSTM + multi-head attention + Conv1d; 5 categories, 3 horizons, 1.94M-row dataset from 5 real sources, 43 features; ROC-AUC 0.8088, PR-AUC 0.5132; dual NVIDIA T4 with PyTorch DataParallel; FastAPI dashboard on Render. Live: https://leo-api-intelligence.onrender.com/
-- VelEye: opportunity matching + outreach analytics. 5 public APIs (OpenAlex, NSF, NIH, GitHub, web) into a 9-table PostgreSQL schema; field-level validation, multi-key dedup, row-level security; semantic search with 384-dim embeddings (pgvector, HNSW, cosine); explainable match-scoring; funnel dashboard over 6 stages; 39 unit tests.
+- TraceOp: opportunity matching + outreach analytics. 5 public APIs (OpenAlex, NSF, NIH, GitHub, web) into a 9-table PostgreSQL schema; field-level validation, multi-key dedup, row-level security; semantic search with 384-dim embeddings (pgvector, HNSW, cosine); explainable match-scoring; funnel dashboard over 6 stages; 39 unit tests.
 - RNN vs Transformer for robot trajectory prediction (EECE 7205 group, NCLT): ADE 0.1494m, FDE 0.3509m, MSE 0.0214, early stop epoch 74; added physics-based kinematics to a linear Transformer; fixed a NumPy normalization defect. NOTE: repo is a fork of a teammate's; describe only the user's own contribution.
 
 SKILLS (only claim these): ${Object.values(VERIFIED_SKILLS).flat().join(', ')}. Spoken: English (fluent), Tamil (native).
@@ -82,7 +82,7 @@ export function toUserProfile(): UserProfile {
     researchInterests: 'Machine learning, LLMs, reinforcement learning, data engineering, time-series modeling',
     coursework: 'EECE 7205 (data structures, algorithms), EECE 5644 Machine Learning and Pattern Recognition, Large Language Models, Reinforcement Learning',
     githubUrl: 'https://github.com/rahulvishnuvaradhana32-ctrl',
-    resumeHighlights: 'Data Warehouse & Reporting SWE at Hexaware (BBH client): 50+ batch pipelines, 50% faster incident resolution, 8+ validated feeds, 250+ documented processes. Projects: LEO API Intelligence (Bi-LSTM + attention, ROC-AUC 0.81), VelEye (pgvector semantic search), RNN vs Transformer trajectory prediction.',
+    resumeHighlights: 'Data Warehouse & Reporting SWE at Hexaware (BBH client): 50+ batch pipelines, 50% faster incident resolution, 8+ validated feeds, 250+ documented processes. Projects: LEO API Intelligence (Bi-LSTM + attention, ROC-AUC 0.81), TraceOp (pgvector semantic search), RNN vs Transformer trajectory prediction.',
     extraContext: 'F-1 international student (needs CPT for internships). Graduates May 2028. Never claim known-gap skills (e.g. Kubernetes, Java, C++, CI/CD, Spark). Docker yes, Kubernetes no.',
     followUpThresholdDays: 7,
   }

@@ -1,6 +1,6 @@
 # RA/TA Outreach Norms & Professor Expectations
 
-Curated advisory corpus for the VelEye knowledge base. General academic best
+Curated advisory corpus for the TraceOp knowledge base. General academic best
 practice — not scraped from any institution. Each `##` section is embedded as
 one retrievable chunk. Keep sections self-contained.
 

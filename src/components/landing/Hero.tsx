@@ -51,7 +51,7 @@ export default function Hero() {
 
           <RevealItem>
             <p style={{ maxWidth: 680, margin: '24px auto 0', fontFamily: mono, fontSize: 15.5, lineHeight: 1.7, color: 'var(--ink-soft)' }}>
-              VelEye turns the RA/TA and co-op search into a calm control room. Fit-scored roles from public boards, a searchable Northeastern faculty directory, and honest AI that drafts your outreach without ever fabricating your resume.
+              TraceOp turns the RA/TA and co-op search into a calm control room. Fit-scored roles from public boards, a searchable Northeastern faculty directory, and honest AI that drafts your outreach without ever fabricating your resume.
             </p>
           </RevealItem>
 
@@ -81,10 +81,10 @@ export default function Hero() {
                 <span style={{ width: 10, height: 10, borderRadius: 999, background: '#F2555A' }} />
                 <span style={{ width: 10, height: 10, borderRadius: 999, background: '#F5B34B' }} />
                 <span style={{ width: 10, height: 10, borderRadius: 999, background: '#2FE08A' }} />
-                <span style={{ marginLeft: 12, fontFamily: mono, fontSize: 11, color: 'var(--ink-muted)' }}>veleye.app / dashboard</span>
+                <span style={{ marginLeft: 12, fontFamily: mono, fontSize: 11, color: 'var(--ink-muted)' }}>traceop.app / dashboard</span>
               </div>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/shots/dashboard.png" alt="VelEye analytics dashboard" width={1440} height={900} decoding="async" fetchPriority="high" style={{ display: 'block', width: '100%', height: 'auto' }} />
+              <img src="/shots/dashboard.png" alt="TraceOp analytics dashboard" width={1440} height={900} decoding="async" fetchPriority="high" style={{ display: 'block', width: '100%', height: 'auto' }} />
             </div>
           </motion.div>
         </div>

@@ -16,7 +16,7 @@ const FEATURES: Feature[] = [
       'Auto follow-up flags the moment a thread goes quiet',
     ],
     shot: '/shots/dashboard.png',
-    alt: 'VelEye analytics dashboard',
+    alt: 'TraceOp analytics dashboard',
   },
   {
     eyebrow: 'Jobs Intelligence',
@@ -29,7 +29,7 @@ const FEATURES: Feature[] = [
       'Save straight into your co-op board to assess',
     ],
     shot: '/shots/jobs.png',
-    alt: 'VelEye Jobs discovery feed',
+    alt: 'TraceOp Jobs discovery feed',
     reverse: true,
   },
   {
@@ -43,7 +43,7 @@ const FEATURES: Feature[] = [
       'Track one and it flows into your outreach pipeline',
     ],
     shot: '/shots/faculty.png',
-    alt: 'VelEye Faculty Radar directory',
+    alt: 'TraceOp Faculty Radar directory',
   },
   {
     eyebrow: 'Co-op Copilot',
@@ -56,7 +56,7 @@ const FEATURES: Feature[] = [
       'Gaps you answer, never fabricate',
     ],
     shot: '/shots/coop.png',
-    alt: 'VelEye Co-op copilot board',
+    alt: 'TraceOp Co-op copilot board',
     reverse: true,
   },
 ]

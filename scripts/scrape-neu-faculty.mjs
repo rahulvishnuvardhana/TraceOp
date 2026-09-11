@@ -21,7 +21,7 @@ if (existsSync('.env.local')) for (const l of readFileSync('.env.local', 'utf8')
 const FIRECRAWL_KEY = process.env.FIRECRAWL_API_KEY
 const SB_URL = process.env.NEXT_PUBLIC_SUPABASE_URL
 const SB_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY
-const UA = 'VelEye faculty-directory seed (one-time; personal academic outreach)'
+const UA = 'TraceOp faculty-directory seed (one-time; personal academic outreach)'
 const CACHE = 'data/neu-faculty.json'
 const args = process.argv.slice(2)
 const has = f => args.includes(f)

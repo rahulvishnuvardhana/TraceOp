@@ -2,8 +2,8 @@ import type { MetadataRoute } from 'next'
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'VelEye: RA/TA and co-op copilot',
-    short_name: 'VelEye',
+    name: 'TraceOp: RA/TA and co-op copilot',
+    short_name: 'TraceOp',
     description: 'An analytics dashboard for the RA/TA and co-op search. Fit scored roles, a Northeastern faculty directory, and honest AI.',
     start_url: '/dashboard',
     scope: '/',

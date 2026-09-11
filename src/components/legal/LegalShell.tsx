@@ -23,8 +23,8 @@ export default function LegalShell({ title, updated, children }: { title: string
       <header style={{ borderBottom: '1px solid var(--line)', position: 'sticky', top: 0, background: 'color-mix(in srgb, var(--bg) 85%, transparent)', backdropFilter: 'blur(10px)', zIndex: 10 }}>
         <div style={{ maxWidth: 820, margin: '0 auto', padding: '14px 22px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
           <Link href="/" style={{ display: 'inline-flex', alignItems: 'center', gap: 9, textDecoration: 'none' }}>
-            <span style={{ width: 26, height: 26, borderRadius: 7, background: 'var(--accent)', color: '#04120B', display: 'grid', placeItems: 'center', fontFamily: grotesk, fontWeight: 800, fontSize: 14 }}>V</span>
-            <span style={{ fontFamily: grotesk, fontWeight: 700, fontSize: 15, color: 'var(--ink)' }}>VelEye</span>
+            <span style={{ width: 26, height: 26, borderRadius: 7, background: 'var(--accent)', color: '#04120B', display: 'grid', placeItems: 'center', fontFamily: grotesk, fontWeight: 800, fontSize: 14 }}>T</span>
+            <span style={{ fontFamily: grotesk, fontWeight: 700, fontSize: 15, color: 'var(--ink)' }}>TraceOp</span>
           </Link>
           <nav style={{ display: 'flex', gap: 16, fontFamily: mono, fontSize: 12.5 }}>
             <Link href="/" style={{ color: 'var(--ink-soft)', textDecoration: 'none' }}>Home</Link>
@@ -42,7 +42,7 @@ export default function LegalShell({ title, updated, children }: { title: string
 
       <footer style={{ borderTop: '1px solid var(--line)' }}>
         <div style={{ maxWidth: 820, margin: '0 auto', padding: '20px 22px', fontFamily: mono, fontSize: 11.5, color: 'var(--ink-muted)', display: 'flex', gap: 14, flexWrap: 'wrap', justifyContent: 'space-between' }}>
-          <span>VelEye. A student project. Not affiliated with Northeastern University.</span>
+          <span>TraceOp. A student project. Not affiliated with Northeastern University.</span>
           <span style={{ display: 'flex', gap: 14 }}>
             <Link href="/privacy" style={{ color: 'var(--ink-soft)', textDecoration: 'none' }}>Privacy</Link>
             <Link href="/terms" style={{ color: 'var(--ink-soft)', textDecoration: 'none' }}>Terms</Link>

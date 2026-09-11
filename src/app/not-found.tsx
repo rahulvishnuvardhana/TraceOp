@@ -2,7 +2,7 @@ import Link from 'next/link'
 import type { Metadata } from 'next'
 import ErrorScreen, { primaryBtn, ghostBtn } from '@/components/ErrorScreen'
 
-export const metadata: Metadata = { title: 'Page not found | VelEye' }
+export const metadata: Metadata = { title: 'Page not found | TraceOp' }
 
 export default function NotFound() {
   return (

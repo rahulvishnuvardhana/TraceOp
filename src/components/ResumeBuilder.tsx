@@ -398,7 +398,7 @@ export default function ResumeBuilder({ isOpen, onClose, profile, apiKey, contac
           </div>
           <label style={lbl}>Projects</label>
           <textarea value={sections.projects} onChange={e => set('projects', e.target.value)} rows={7}
-            placeholder={`VelEye | Next.js, TypeScript, Anthropic API | 2024\n- AI-powered TA/RA tracker for Northeastern students with smart paste and GitHub cross-verification\n- Deployed on Vercel; handles resume extraction and personalized email drafting`}
+            placeholder={`TraceOp | Next.js, TypeScript, Anthropic API | 2024\n- AI-powered TA/RA tracker for Northeastern students with smart paste and GitHub cross-verification\n- Deployed on Vercel; handles resume extraction and personalized email drafting`}
             style={taSt} />
         </div>
         <div>

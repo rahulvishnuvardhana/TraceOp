@@ -70,10 +70,10 @@ export default function AppShell({ children }: { children: ReactNode }) {
               color: '#04120B', fontFamily: 'var(--font-space-grotesk)', fontWeight: 800, fontSize: 15, boxShadow: 'var(--glow-accent)',
             }}
           >
-            V
+            T
           </span>
           <span style={{ fontFamily: 'var(--font-space-grotesk)', fontWeight: 700, fontSize: 17, color: 'var(--ink)' }}>
-            Vel<span style={{ color: 'var(--accent-bright)' }}>Eye</span>
+            Trace<span style={{ color: 'var(--accent-bright)' }}>Op</span>
           </span>
         </a>
 

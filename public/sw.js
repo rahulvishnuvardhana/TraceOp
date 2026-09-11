@@ -1,4 +1,4 @@
-// Minimal service worker for VelEye. Enables install as an app and a basic
+// Minimal service worker for TraceOp. Enables install as an app and a basic
 // offline shell. It never caches API responses (those can hold user data).
 const CACHE = 'veleye-v1'
 const PRECACHE = ['/dashboard', '/icon-192.png', '/icon-512.png']

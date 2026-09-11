@@ -17,7 +17,7 @@ const TITLES: Record<string, string> = {
 export default function TopBar({ onOpenPalette, onOpenNav, showMenu }: { onOpenPalette: () => void; onOpenNav?: () => void; showMenu?: boolean }) {
   const pathname = usePathname() || '/dashboard'
   const { state } = useTrackerState()
-  const title = TITLES[pathname] ?? 'VelEye'
+  const title = TITLES[pathname] ?? 'TraceOp'
   const threshold = state?.profile?.followUpThresholdDays ?? 7
   const due = (state?.contacts ?? []).filter(c => needsFollowUp(c, threshold)).length
   const initial = (state?.profile?.name?.trim()?.[0] ?? 'Y').toUpperCase()

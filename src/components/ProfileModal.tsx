@@ -86,7 +86,7 @@ export default function ProfileModal({ isOpen, profile, onSave }: Props) {
     const apiKey = form.apiKey.trim() || ''
     if (!apiKey) {
       setExtractStatus('error')
-      setExtractMsg('Add your Anthropic API key first so VelEye can read the resume.')
+      setExtractMsg('Add your Anthropic API key first so TraceOp can read the resume.')
       return
     }
 
@@ -214,7 +214,7 @@ export default function ProfileModal({ isOpen, profile, onSave }: Props) {
             Your Profile
           </h2>
           <p className="text-xs mt-1" style={{ color: 'var(--ink-soft)', lineHeight: 1.6 }}>
-            VelEye uses this to personalize AI emails, research briefs, and interview prep.
+            TraceOp uses this to personalize AI emails, research briefs, and interview prep.
             Your data stays in your browser — never on a server.
           </p>
         </div>
@@ -309,7 +309,7 @@ export default function ProfileModal({ isOpen, profile, onSave }: Props) {
                       Drop your resume here
                     </div>
                     <div style={{ fontSize: '11px', color: 'var(--ink-soft)', fontFamily: 'var(--font-ibm-plex-mono)', marginTop: 2 }}>
-                      PDF or .txt · VelEye AI extracts your details automatically
+                      PDF or .txt · TraceOp AI extracts your details automatically
                     </div>
                   </div>
                   <div

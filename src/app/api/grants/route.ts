@@ -6,7 +6,7 @@ export const maxDuration = 20
 // explicitly built for programmatic search by PI name — same sanctioned-data posture
 // as the OpenAlex-based research-profile route.
 const HEADERS = {
-  'User-Agent': 'VelEye/1.0 (mailto:contact@veleye.app)',
+  'User-Agent': 'TraceOp/1.0 (mailto:contact@traceop.app)',
 }
 
 async function fetchJson<T>(url: string, init: RequestInit = {}, timeoutMs = 8000): Promise<T | null> {

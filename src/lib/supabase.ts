@@ -1,4 +1,4 @@
-// Supabase clients for VelEye.
+// Supabase clients for TraceOp.
 //
 // The app degrades gracefully: if the Supabase env vars are absent, the browser
 // client is null and callers fall back to localStorage (current behaviour). This

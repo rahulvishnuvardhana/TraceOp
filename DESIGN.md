@@ -1,5 +1,5 @@
 ---
-name: VelEye
+name: TraceOp
 description: Neon-green-on-black analytical copilot for the RA/TA and co-op hunt
 colors:
   bg-void: "#06090A"
@@ -125,13 +125,13 @@ components:
     padding: "16px"
 ---
 
-# Design System: VelEye
+# Design System: TraceOp
 
 ## Overview
 
 **Creative North Star: "The Signal Room"**
 
-VelEye reads like a calm, dark control room where only the real signals glow. The near-black canvas recedes so the data (a fit score, a fresh role, an honest verdict) is the only thing that lights up, in a single confident neon green. It is analytical and precise without being cold: the tone is a trustworthy operator who tells you the truth, not a hype dashboard. Density is comfortable, not cramped; every surface is a quiet panel and the green is spent, not sprayed.
+TraceOp reads like a calm, dark control room where only the real signals glow. The near-black canvas recedes so the data (a fit score, a fresh role, an honest verdict) is the only thing that lights up, in a single confident neon green. It is analytical and precise without being cold: the tone is a trustworthy operator who tells you the truth, not a hype dashboard. Density is comfortable, not cramped; every surface is a quiet panel and the green is spent, not sprayed.
 
 The world rejects the generic "AI SaaS" look on purpose: no gradient text, no decorative grid fields, no rainbow of accents, no glyphs pretending to be icons.
 

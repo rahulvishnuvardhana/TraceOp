@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// VelEye MCP server — lets your own Claude agent drive the job search.
+// TraceOp MCP server — lets your own Claude agent drive the job search.
 // Stateless tools (no DB): search_jobs (public ATS boards), assess_fit,
 // draft_pitch, tailor_resume (Anthropic + the same anti-hallucination prompts
-// as the app). Config: env ANTHROPIC_API_KEY, or a veleye.config.json in cwd
+// as the app). Config: env ANTHROPIC_API_KEY, or a traceop.config.json in cwd
 // with { anthropicApiKey, profile, companies }.
 
 import { readFileSync, existsSync } from 'node:fs'
@@ -12,7 +12,7 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { ListToolsRequestSchema, CallToolRequestSchema } from '@modelcontextprotocol/sdk/types.js'
 
 let cfg = {}
-if (existsSync('veleye.config.json')) { try { cfg = JSON.parse(readFileSync('veleye.config.json', 'utf8')) } catch {} }
+if (existsSync('traceop.config.json')) { try { cfg = JSON.parse(readFileSync('traceop.config.json', 'utf8')) } catch {} }
 const API_KEY = process.env.ANTHROPIC_API_KEY || cfg.anthropicApiKey || ''
 const DEFAULT_PROFILE = cfg.profile || {}
 const DEFAULT_COMPANIES = cfg.companies || [
@@ -63,7 +63,7 @@ const PROMPTS = {
   }),
 }
 async function runPrompt(kind, jd, profile) {
-  if (!API_KEY) return 'Error: no ANTHROPIC_API_KEY (set env or veleye.config.json).'
+  if (!API_KEY) return 'Error: no ANTHROPIC_API_KEY (set env or traceop.config.json).'
   if (!jd || !jd.trim()) return 'Error: jobDescription is required.'
   const p = { ...DEFAULT_PROFILE, ...(profile || {}) }
   const { system, user } = PROMPTS[kind](jd, p)

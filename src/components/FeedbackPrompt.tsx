@@ -79,7 +79,7 @@ export default function FeedbackPrompt() {
       ) : (
         <>
           <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
-            <div style={{ fontFamily: 'var(--font-space-grotesk)', fontSize: 15, fontWeight: 600, color: 'var(--ink)' }}>How is VelEye working for you?</div>
+            <div style={{ fontFamily: 'var(--font-space-grotesk)', fontSize: 15, fontWeight: 600, color: 'var(--ink)' }}>How is TraceOp working for you?</div>
             <button onClick={dismiss} aria-label="Not now" style={{ background: 'none', border: 'none', color: 'var(--ink-muted)', cursor: 'pointer', fontSize: 16, lineHeight: 1 }}>×</button>
           </div>
           <div style={{ fontFamily: mono, fontSize: 11, color: 'var(--ink-soft)', marginTop: 3, marginBottom: 12 }}>A quick note helps us make it better.</div>

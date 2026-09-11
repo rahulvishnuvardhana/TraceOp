@@ -8,7 +8,7 @@ export const maxDuration = 20
 const OPENALEX_BASE = 'https://api.openalex.org'
 const HEADERS = {
   // OpenAlex's "polite pool" — faster & more reliable rate limits when you identify your app
-  'User-Agent': 'VelEye/1.0 (mailto:contact@veleye.app)',
+  'User-Agent': 'TraceOp/1.0 (mailto:contact@traceop.app)',
 }
 
 interface OpenAlexAuthor {

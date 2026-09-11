@@ -66,7 +66,7 @@ function saveLocal(state: TrackerState) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
   } catch (err) {
-    console.error('[VelEye] Failed to save state to localStorage:', err)
+    console.error('[TraceOp] Failed to save state to localStorage:', err)
   }
 }
 
@@ -81,7 +81,7 @@ function loadState(): TrackerState | null {
       if (raw) {
         // Migrate to current key if we found data under a legacy key
         if (key !== STORAGE_KEY) {
-          console.info(`[VelEye] Migrating state from "${key}" to "${STORAGE_KEY}"`)
+          console.info(`[TraceOp] Migrating state from "${key}" to "${STORAGE_KEY}"`)
           localStorage.setItem(STORAGE_KEY, raw)
           localStorage.removeItem(key)
         }
@@ -133,7 +133,7 @@ function loadState(): TrackerState | null {
       profileSetup: parsed.profileSetup === true,
     }
   } catch (err) {
-    console.error('[VelEye] Corrupted state in localStorage, starting fresh:', err)
+    console.error('[TraceOp] Corrupted state in localStorage, starting fresh:', err)
     return null
   }
 }

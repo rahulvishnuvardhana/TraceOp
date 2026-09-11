@@ -106,7 +106,7 @@ export function normalize(json: unknown, c: Company): Job[] {
 
 async function fetchOne(c: Company, signal?: AbortSignal): Promise<Job[]> {
   try {
-    const res = await fetch(endpointFor(c), { signal, headers: { Accept: 'application/json', 'User-Agent': 'VelEye/1.0 (personal job search)' } })
+    const res = await fetch(endpointFor(c), { signal, headers: { Accept: 'application/json', 'User-Agent': 'TraceOp/1.0 (personal job search)' } })
     if (!res.ok) return []
     return normalize(await res.json(), c).filter(j => j.title && j.url)
   } catch {

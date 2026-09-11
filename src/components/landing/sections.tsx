@@ -18,7 +18,7 @@ function SectionHead({ eyebrow, title, accent, sub }: { eyebrow: string; title: 
 }
 
 const STEPS = [
-  { n: '01', t: 'Set your verified profile', b: 'Paste your resume once. VelEye locks in your real skills, gaps, and eligibility. That is the ground truth every draft must obey.' },
+  { n: '01', t: 'Set your verified profile', b: 'Paste your resume once. TraceOp locks in your real skills, gaps, and eligibility. That is the ground truth every draft must obey.' },
   { n: '02', t: 'Discover fit-scored roles & faculty', b: 'Live co-op roles from public ATS boards and 732 Northeastern faculty, each scored against your profile with the matched keywords shown.' },
   { n: '03', t: 'Act on your next move', b: 'The dashboard ranks what needs you now — draft honest outreach, track every reply, and never let a follow-up go cold.' },
 ]
@@ -101,8 +101,8 @@ export function Footer() {
     <footer style={{ borderTop: '1px solid var(--line)', padding: '32px 24px' }}>
       <div style={{ maxWidth: 1120, margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
-          <span style={{ width: 24, height: 24, borderRadius: 7, background: 'var(--accent)', display: 'grid', placeItems: 'center', color: '#04120B', fontFamily: 'var(--font-space-grotesk)', fontWeight: 800, fontSize: 13 }}>V</span>
-          <span style={{ fontFamily: 'var(--font-space-grotesk)', fontWeight: 700, fontSize: 15, color: 'var(--ink)' }}>Vel<span style={{ color: 'var(--accent-bright)' }}>Eye</span></span>
+          <span style={{ width: 24, height: 24, borderRadius: 7, background: 'var(--accent)', display: 'grid', placeItems: 'center', color: '#04120B', fontFamily: 'var(--font-space-grotesk)', fontWeight: 800, fontSize: 13 }}>T</span>
+          <span style={{ fontFamily: 'var(--font-space-grotesk)', fontWeight: 700, fontSize: 15, color: 'var(--ink)' }}>Trace<span style={{ color: 'var(--accent-bright)' }}>Op</span></span>
           <span style={{ fontFamily: mono, fontSize: 11, color: 'var(--ink-muted)', marginLeft: 8 }}>RA/TA + co-op copilot</span>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 8 }}>

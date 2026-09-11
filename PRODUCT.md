@@ -30,7 +30,7 @@ Constraints (durable): sanctioned/public data only, no scraping of restricted si
 
 ## Brand Commitments
 
-The name "VelEye" / "Vel Eye" is a working name only and is explicitly NOT committed; future work may propose a rename. Voice is direct and honest: it tells the student the truth about their odds and their gaps rather than flattering them. No other binding brand assets have been established.
+The name "TraceOp" / "TraceOp" is a working name only and is explicitly NOT committed; future work may propose a rename. Voice is direct and honest: it tells the student the truth about their odds and their gaps rather than flattering them. No other binding brand assets have been established.
 
 ## Evidence on Hand
 

@@ -22,7 +22,7 @@ function save(jobs: CoopJob[]) {
   try {
     localStorage.setItem(KEY, JSON.stringify(jobs))
   } catch (err) {
-    console.error('[VelEye] Failed to save co-op jobs:', err)
+    console.error('[TraceOp] Failed to save co-op jobs:', err)
   }
 }
 
