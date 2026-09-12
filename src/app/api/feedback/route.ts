@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getServiceSupabase, isSupabaseConfigured } from '@/lib/supabase'
+import { getSessionUser } from '@/lib/supabaseServer'
 import { rateLimit, clientIp } from '@/lib/rateLimit'
 
 export const runtime = 'nodejs'
@@ -40,8 +41,9 @@ export async function POST(req: Request) {
   }
 
   try {
+    const user = await getSessionUser()
     const sb = getServiceSupabase()
-    const { error } = await sb.from('feedback').insert({ message, rating, page, user_agent: userAgent })
+    const { error } = await sb.from('feedback').insert({ message, rating, page, user_agent: userAgent, user_id: user?.id ?? null })
     if (error) return NextResponse.json({ error: 'Could not save your feedback.' }, { status: 500 })
     return NextResponse.json({ ok: true, stored: true })
   } catch {

@@ -1,10 +1,20 @@
-import Anthropic from '@anthropic-ai/sdk'
+import { streamText } from 'ai'
+import { google } from '@ai-sdk/google'
+import { AI_MODEL } from '@/lib/llm'
 import { retrieveNorms } from '@/lib/rag'
 import { buildPrompt, type PromptInput } from '@/lib/prompts'
 import { COPILOT_RULES, verifiedProfileText, KNOWN_GAPS } from '@/lib/verifiedProfile'
 import { rateLimit, clientIp } from '@/lib/rateLimit'
+import { getSessionUser } from '@/lib/supabaseServer'
 
 export async function POST(request: Request) {
+  // Signed-in users only — the shared server key powers AI for everyone.
+  if (!(await getSessionUser())) {
+    return new Response(JSON.stringify({ error: 'Please sign in to use AI features.' }), {
+      status: 401, headers: { 'Content-Type': 'application/json' },
+    })
+  }
+
   // AI calls are expensive: cap at 20 per 5 minutes per IP.
   const rl = rateLimit(`ai:${clientIp(request)}`, 20, 5 * 60 * 1000)
   if (!rl.ok) {
@@ -24,16 +34,13 @@ export async function POST(request: Request) {
     })
   }
 
-  // Use key from user profile, fall back to server env var
-  const apiKey = body.profile?.apiKey?.trim() || process.env.ANTHROPIC_API_KEY
-  if (!apiKey) {
+  // One shared server key (Google Gemini free tier) powers AI for all signed-in users.
+  if (!process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
     return new Response(
-      JSON.stringify({ error: 'No API key found. Add your Anthropic API key in the Profile section.' }),
-      { status: 401, headers: { 'Content-Type': 'application/json' } },
+      JSON.stringify({ error: 'AI is not configured on the server yet. Please try again later.' }),
+      { status: 503, headers: { 'Content-Type': 'application/json' } },
     )
   }
-
-  const anthropic = new Anthropic({ apiKey })
 
   let prompt: { system: string; user: string }
   try {
@@ -71,38 +78,15 @@ export async function POST(request: Request) {
     }
   }
 
-  const encoder = new TextEncoder()
-
-  const readable = new ReadableStream({
-    async start(controller) {
-      try {
-        // Pitch generation is grounded in real scraped data and needs the highest-accuracy model
-        const model = body.mode === 'pitch' ? 'claude-opus-4-8' : 'claude-sonnet-5'
-        const stream = anthropic.messages.stream({
-          model,
-          max_tokens: 1500,
-          system: prompt.system,
-          messages: [{ role: 'user', content: prompt.user }],
-        })
-
-        for await (const event of stream) {
-          if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') {
-            controller.enqueue(encoder.encode(event.delta.text))
-          }
-        }
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : 'AI request failed'
-        controller.enqueue(encoder.encode(`\n\n[Error: ${msg}]`))
-      } finally {
-        controller.close()
-      }
-    },
+  const result = streamText({
+    model: google(AI_MODEL),
+    system: prompt.system,
+    prompt: prompt.user,
+    maxOutputTokens: 1500,
   })
 
-  return new Response(readable, {
-    headers: {
-      'Content-Type': 'text/plain; charset=utf-8',
-      'X-Content-Type-Options': 'nosniff',
-    },
+  // Plain-text stream — the drawer reads the body directly, same as before.
+  return result.toTextStreamResponse({
+    headers: { 'X-Content-Type-Options': 'nosniff' },
   })
 }

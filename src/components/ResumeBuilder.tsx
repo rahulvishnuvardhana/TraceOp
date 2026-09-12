@@ -42,7 +42,7 @@ function emptySections(p?: UserProfile): Sections {
   return { personal: emptyPersonal(p), summary: '', education: '', experience: '', projects: '', skills: p?.skills ?? '', additional: '' }
 }
 
-export default function ResumeBuilder({ isOpen, onClose, profile, apiKey, contact, onClearContact }: Props) {
+export default function ResumeBuilder({ isOpen, onClose, profile, contact, onClearContact }: Props) {
   const [mode, setMode]       = useState<Mode>('fresh')
   const [fmt, setFmt]         = useState<ResumeFormat>('professional')
   const [step, setStep]       = useState(0)
@@ -89,7 +89,6 @@ export default function ResumeBuilder({ isOpen, onClose, profile, apiKey, contac
 
   // ── File upload + AI extract ──
   async function handleFile(file: File) {
-    if (!apiKey) { setError('Add your Anthropic API key in Profile first.'); return }
     setLoading(true); setLoadMsg('Reading file…'); setError('')
     try {
       const b64 = await new Promise<string>((res, rej) => {
@@ -102,7 +101,7 @@ export default function ResumeBuilder({ isOpen, onClose, profile, apiKey, contac
       const resp = await fetch('/api/resume-build', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'extract', fileData: b64, fileType: file.type || 'text/plain', apiKey }),
+        body: JSON.stringify({ action: 'extract', fileData: b64, fileType: file.type || 'text/plain' }),
       })
       const json = await resp.json()
       if (!resp.ok || json.error) throw new Error(json.error ?? 'Extraction failed')
@@ -133,7 +132,6 @@ export default function ResumeBuilder({ isOpen, onClose, profile, apiKey, contac
 
   // ── AI generate HTML resume ──
   async function generateResume() {
-    if (!apiKey) { setError('Add your Anthropic API key in Profile first.'); return }
     setLoading(true); setLoadMsg('Generating your resume with AI…'); setError(''); setHtml('')
     try {
       const resp = await fetch('/api/resume-build', {
@@ -143,7 +141,6 @@ export default function ResumeBuilder({ isOpen, onClose, profile, apiKey, contac
           action: 'generate',
           sections,
           format: fmt,
-          apiKey,
           contact: contact
             ? {
                 name: contact.name,

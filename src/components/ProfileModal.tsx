@@ -61,7 +61,6 @@ const PROFILE_FIELDS: {
 
 export default function ProfileModal({ isOpen, profile, onSave }: Props) {
   const [form, setForm] = useState<UserProfile>(profile)
-  const [showKey, setShowKey] = useState(false)
   const [extractStatus, setExtractStatus] = useState<ExtractStatus>('idle')
   const [extractMsg, setExtractMsg] = useState('')
   const [filledFields, setFilledFields] = useState<string[]>([])
@@ -80,13 +79,6 @@ export default function ProfileModal({ isOpen, profile, onSave }: Props) {
     if (!allowed.includes(file.type) && !file.name.endsWith('.txt')) {
       setExtractStatus('error')
       setExtractMsg('Please upload a PDF or .txt resume file.')
-      return
-    }
-
-    const apiKey = form.apiKey.trim() || ''
-    if (!apiKey) {
-      setExtractStatus('error')
-      setExtractMsg('Add your Anthropic API key first so TraceOp can read the resume.')
       return
     }
 
@@ -116,7 +108,6 @@ export default function ProfileModal({ isOpen, profile, onSave }: Props) {
         body: JSON.stringify({
           fileData,
           fileType: file.type || 'text/plain',
-          apiKey,
         }),
       })
 
@@ -180,11 +171,6 @@ export default function ProfileModal({ isOpen, profile, onSave }: Props) {
     if (file) processFile(file)
   }
 
-  const hasKey = form.apiKey.trim().startsWith('sk-ant-')
-  const keyHint = form.apiKey.trim()
-    ? hasKey ? '✓ Valid key format' : '⚠ Should start with sk-ant-'
-    : ''
-
   const statusIcon: Record<ExtractStatus, string> = {
     idle: '📄', reading: '⏳', extracting: '🔍', done: '✓', error: '⚠',
   }
@@ -215,69 +201,11 @@ export default function ProfileModal({ isOpen, profile, onSave }: Props) {
           </h2>
           <p className="text-xs mt-1" style={{ color: 'var(--ink-soft)', lineHeight: 1.6 }}>
             TraceOp uses this to personalize AI emails, research briefs, and interview prep.
-            Your data stays in your browser — never on a server.
+            It is saved to your account and private to you.
           </p>
         </div>
 
         <div className="px-6 py-5 flex flex-col gap-4">
-
-          {/* ── API Key ── */}
-          <div
-            className="rounded-xl p-4 flex flex-col gap-3"
-            style={{ background: '#0D0B1E', border: '1px solid rgba(47,224,138,0.30)' }}
-          >
-            <div className="flex items-center gap-2">
-              <span style={{ fontSize: 16 }}>🔑</span>
-              <div>
-                <div className="font-semibold text-sm" style={{ color: '#FECBA1', fontFamily: 'var(--font-space-grotesk)' }}>
-                  Anthropic API Key
-                </div>
-                <div style={{ color: 'rgba(237,237,228,0.55)', fontSize: '11px', fontFamily: 'var(--font-ibm-plex-mono)' }}>
-                  Needed for AI features — pitch/email drafting, research briefs, resume building, and pulling structured info out of a Smart Paste. Fetching the page itself works without a key. Stored in your browser only.
-                </div>
-              </div>
-            </div>
-
-            <form className="flex gap-2" onSubmit={e => e.preventDefault()}>
-              <input
-                type={showKey ? 'text' : 'password'}
-                value={form.apiKey}
-                onChange={e => set('apiKey', e.target.value)}
-                placeholder="sk-ant-api03-..."
-                style={{
-                  ...inputBase,
-                  background: 'rgba(237,237,228,0.07)',
-                  border: '1px solid rgba(237,237,228,0.15)',
-                  color: '#EDEDE4',
-                  flex: 1,
-                }}
-              />
-              <button
-                type="button"
-                onClick={() => setShowKey(p => !p)}
-                style={{
-                  padding: '8px 12px', borderRadius: 8,
-                  border: '1px solid rgba(237,237,228,0.15)',
-                  background: 'rgba(237,237,228,0.07)',
-                  color: 'rgba(237,237,228,0.6)',
-                  cursor: 'pointer',
-                  fontFamily: 'var(--font-ibm-plex-mono)', fontSize: '12px', whiteSpace: 'nowrap',
-                }}
-              >
-                {showKey ? 'Hide' : 'Show'}
-              </button>
-            </form>
-
-            {keyHint && (
-              <div style={{ fontSize: '11px', fontFamily: 'var(--font-ibm-plex-mono)', color: hasKey ? '#6EE7B7' : '#FCA5A5' }}>
-                {keyHint}
-              </div>
-            )}
-
-            <div style={{ fontSize: '11px', color: 'rgba(237,237,228,0.4)', fontFamily: 'var(--font-ibm-plex-mono)', lineHeight: 1.6 }}>
-              Get a free key at <span style={{ color: '#FECBA1' }}>console.anthropic.com</span> → API Keys. Free tier gives $5 credit.
-            </div>
-          </div>
 
           {/* ── Resume Upload ── */}
           <div>
@@ -458,7 +386,7 @@ export default function ProfileModal({ isOpen, profile, onSave }: Props) {
           style={{ borderTop: '1px solid var(--line)' }}
         >
           <div style={{ fontSize: '11px', color: 'var(--ink-muted)', fontFamily: 'var(--font-ibm-plex-mono)' }}>
-            🔒 All data saved to your browser only
+            🔒 Saved to your account, private to you
           </div>
           <button
             type="button"

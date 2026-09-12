@@ -1,8 +1,11 @@
 'use client'
 
+import { useState, useEffect, useRef } from 'react'
 import { usePathname } from 'next/navigation'
 import { useTrackerState } from '@/lib/storage'
 import { needsFollowUp } from '@/lib/utils'
+import { createClient } from '@/lib/supabaseBrowser'
+import { signOut } from '@/app/(auth)/actions'
 
 const mono = 'var(--font-ibm-plex-mono)'
 
@@ -20,7 +23,22 @@ export default function TopBar({ onOpenPalette, onOpenNav, showMenu }: { onOpenP
   const title = TITLES[pathname] ?? 'TraceOp'
   const threshold = state?.profile?.followUpThresholdDays ?? 7
   const due = (state?.contacts ?? []).filter(c => needsFollowUp(c, threshold)).length
-  const initial = (state?.profile?.name?.trim()?.[0] ?? 'Y').toUpperCase()
+  const [email, setEmail] = useState('')
+  const [menuOpen, setMenuOpen] = useState(false)
+  const menuRef = useRef<HTMLDivElement>(null)
+  const initial = (state?.profile?.name?.trim()?.[0] || email?.[0] || 'T').toUpperCase()
+
+  useEffect(() => {
+    if (!process.env.NEXT_PUBLIC_SUPABASE_URL) return
+    createClient().auth.getUser().then(({ data }) => setEmail(data.user?.email ?? '')).catch(() => {})
+  }, [])
+
+  useEffect(() => {
+    if (!menuOpen) return
+    const onDoc = (e: MouseEvent) => { if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false) }
+    document.addEventListener('mousedown', onDoc)
+    return () => document.removeEventListener('mousedown', onDoc)
+  }, [menuOpen])
 
   return (
     <header
@@ -65,8 +83,20 @@ export default function TopBar({ onOpenPalette, onOpenNav, showMenu }: { onOpenP
         )}
       </a>
 
-      {/* Profile */}
-      <a href="/professors" aria-label="Your profile" title="Your profile" style={{ display: 'grid', placeItems: 'center', width: 34, height: 34, borderRadius: 999, background: 'var(--accent)', color: '#04120B', fontFamily: 'var(--font-space-grotesk)', fontWeight: 800, fontSize: 14, textDecoration: 'none', boxShadow: 'var(--glow-accent)' }}>{initial}</a>
+      {/* Account menu */}
+      <div ref={menuRef} style={{ position: 'relative' }}>
+        <button onClick={() => setMenuOpen(o => !o)} aria-label="Account menu" style={{ display: 'grid', placeItems: 'center', width: 34, height: 34, borderRadius: 999, background: 'var(--accent)', color: '#04120B', fontFamily: 'var(--font-space-grotesk)', fontWeight: 800, fontSize: 14, border: 'none', cursor: 'pointer', boxShadow: 'var(--glow-accent)' }}>{initial}</button>
+        {menuOpen && (
+          <div style={{ position: 'absolute', right: 0, top: 42, minWidth: 200, background: 'var(--surface)', border: '1px solid var(--line-strong)', borderRadius: 12, boxShadow: 'var(--shadow-float)', padding: 6, zIndex: 60 }}>
+            {email && <div style={{ padding: '8px 10px', fontFamily: mono, fontSize: 11, color: 'var(--ink-muted)', borderBottom: '1px solid var(--line)', marginBottom: 4, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{email}</div>}
+            <a href="/onboarding?edit=1" onClick={() => setMenuOpen(false)} style={{ display: 'block', padding: '8px 10px', borderRadius: 8, fontFamily: mono, fontSize: 12.5, color: 'var(--ink-soft)', textDecoration: 'none' }}>Profile</a>
+            <a href="/account" onClick={() => setMenuOpen(false)} style={{ display: 'block', padding: '8px 10px', borderRadius: 8, fontFamily: mono, fontSize: 12.5, color: 'var(--ink-soft)', textDecoration: 'none' }}>Account</a>
+            <form action={signOut}>
+              <button type="submit" style={{ width: '100%', textAlign: 'left', padding: '8px 10px', borderRadius: 8, background: 'transparent', border: 'none', fontFamily: mono, fontSize: 12.5, color: 'var(--danger)', cursor: 'pointer' }}>Log out</button>
+            </form>
+          </div>
+        )}
+      </div>
     </header>
   )
 }

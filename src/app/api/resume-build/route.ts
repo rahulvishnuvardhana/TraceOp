@@ -1,4 +1,5 @@
-import Anthropic from '@anthropic-ai/sdk'
+import { llmText, llmMessages } from '@/lib/llm'
+import { getSessionUser } from '@/lib/supabaseServer'
 
 const EXTRACT_PROMPT = `Extract every section from this resume and return ONLY a valid JSON object with these exact keys. Never invent or infer — use empty string "" for anything not present.
 
@@ -111,6 +112,7 @@ HTML Requirements:
 }
 
 export async function POST(request: Request) {
+  if (!(await getSessionUser())) return Response.json({ error: 'Please sign in.' }, { status: 401 })
   let body: Record<string, any>
   try {
     body = await request.json()
@@ -118,12 +120,9 @@ export async function POST(request: Request) {
     return Response.json({ error: 'Invalid request body' }, { status: 400 })
   }
 
-  const apiKey = (body.apiKey as string)?.trim() || process.env.ANTHROPIC_API_KEY
-  if (!apiKey) {
-    return Response.json({ error: 'API key required — add it in your Profile.' }, { status: 401 })
+  if (!process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
+    return Response.json({ error: 'AI is not configured on the server yet.' }, { status: 503 })
   }
-
-  const anthropic = new Anthropic({ apiKey })
 
   // ── ACTION: extract ──────────────────────────────────────────
   if (body.action === 'extract') {
@@ -132,32 +131,17 @@ export async function POST(request: Request) {
 
     const isPdf = (fileType as string)?.includes('pdf')
 
-    let msgContent: Anthropic.Messages.MessageParam['content']
-    if (isPdf) {
-      msgContent = [
-        {
-          type: 'document' as const,
-          source: {
-            type: 'base64' as const,
-            media_type: 'application/pdf' as const,
-            data: fileData as string,
-          },
-        },
-        { type: 'text' as const, text: EXTRACT_PROMPT },
-      ]
-    } else {
-      const text = Buffer.from(fileData as string, 'base64').toString('utf-8')
-      msgContent = `Resume:\n\n${text}\n\n---\n\n${EXTRACT_PROMPT}`
-    }
-
     try {
-      const res = await anthropic.messages.create({
-        model: 'claude-haiku-4-5-20251001',
-        max_tokens: 4000,
-        messages: [{ role: 'user', content: msgContent }],
-      })
-
-      const raw = res.content[0].type === 'text' ? res.content[0].text.trim() : ''
+      let raw: string
+      if (isPdf) {
+        raw = (await llmMessages([{ role: 'user', content: [
+          { type: 'file', data: fileData as string, mediaType: 'application/pdf' },
+          { type: 'text', text: EXTRACT_PROMPT },
+        ] }], { maxTokens: 4000 })).trim()
+      } else {
+        const text = Buffer.from(fileData as string, 'base64').toString('utf-8')
+        raw = (await llmText(`Resume:\n\n${text}\n\n---\n\n${EXTRACT_PROMPT}`, { maxTokens: 4000 })).trim()
+      }
       const cleaned = raw.replace(/^```(?:json)?\n?/, '').replace(/\n?```$/, '').trim()
       const match = cleaned.match(/\{[\s\S]*\}/)
       if (!match) return Response.json({ error: 'Could not extract sections from the resume.' }, { status: 422 })
@@ -176,16 +160,12 @@ export async function POST(request: Request) {
     if (!sections) return Response.json({ error: 'No sections provided' }, { status: 400 })
 
     try {
-      const res = await anthropic.messages.create({
-        model: 'claude-sonnet-5',
-        max_tokens: 6000,
+      const html = (await llmText(buildGeneratePrompt(sections, format ?? 'professional', contact), {
+        maxTokens: 6000,
         system: contact
           ? 'You are formatting a student\'s own resume content into HTML — you are not a copywriter. Preserve their exact wording verbatim; only handle layout, structure, and typography. The result should look like a resume a student formatted themselves in Word, not an AI-designed document: plain, no decorative elements, natural asymmetry. When professor tailoring context is provided, you may adjust ONLY the summary line to reference their research area, grounded in the student\'s real background. Return only the HTML document — no explanations, no markdown.'
           : 'You are formatting a student\'s own resume content into HTML — you are not a copywriter. Preserve their exact wording verbatim; only handle layout, structure, and typography. The result should look like a resume a student formatted themselves in Word, not an AI-designed document: plain, no decorative elements, natural asymmetry. Return only the HTML document — no explanations, no markdown.',
-        messages: [{ role: 'user', content: buildGeneratePrompt(sections, format ?? 'professional', contact) }],
-      })
-
-      const html = res.content[0].type === 'text' ? res.content[0].text.trim() : ''
+      })).trim()
       if (!html.toLowerCase().includes('<html')) {
         return Response.json({ error: 'Resume generation failed — try again.' }, { status: 422 })
       }

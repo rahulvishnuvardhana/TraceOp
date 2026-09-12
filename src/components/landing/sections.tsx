@@ -46,7 +46,7 @@ const TRUST = [
   { t: 'Never fabricates', b: 'Every resume bullet traces to a fact you control. Missing evidence becomes a [gap] to answer, not an invention.' },
   { t: 'Sanctioned sources only', b: 'OpenAlex, public ATS boards, NSF & NIH. No scraping of gated data, no LinkedIn harvesting, no grey-area feeds.' },
   { t: 'Eligibility-first', b: 'Drafts respect your real status — visa, CPT/OPT, graduation — so you never pitch a role you can’t take.' },
-  { t: 'Your data, your browser', b: 'Your profile and pipeline live in local storage. The knowledge base is opt-in and server-side only.' },
+  { t: 'Private to your account', b: 'Your profile and pipeline live in your own account, isolated by row level security. One account can never read another.' },
 ]
 
 export function TrustSection() {
@@ -84,10 +84,10 @@ export function CTASection() {
               Run your search like an <span style={{ color: 'var(--accent-bright)' }}>operator</span>
             </h2>
             <p style={{ fontFamily: mono, fontSize: 15, lineHeight: 1.7, color: 'var(--ink-soft)', margin: '16px auto 0', maxWidth: 520 }}>
-              Open the dashboard and see your next move in seconds. No sign-up wall — your data stays in your browser.
+              Create your free account and see your next move in seconds. Your data stays private to you.
             </p>
-            <a href="/dashboard" className="ui-btn" style={{ display: 'inline-block', marginTop: 28, padding: '14px 28px', borderRadius: 12, background: 'var(--accent)', color: '#04120B', fontFamily: 'var(--font-space-grotesk)', fontWeight: 600, fontSize: 15, textDecoration: 'none', border: '1px solid var(--accent)', boxShadow: 'var(--glow-accent)' }}>
-              Open the Dashboard →
+            <a href="/signup" className="ui-btn" style={{ display: 'inline-block', marginTop: 28, padding: '14px 28px', borderRadius: 12, background: 'var(--accent)', color: '#04120B', fontFamily: 'var(--font-space-grotesk)', fontWeight: 600, fontSize: 15, textDecoration: 'none', border: '1px solid var(--accent)', boxShadow: 'var(--glow-accent)' }}>
+              Create your account →
             </a>
           </div>
         </div>

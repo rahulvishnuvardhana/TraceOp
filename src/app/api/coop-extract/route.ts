@@ -1,8 +1,11 @@
-import Anthropic from '@anthropic-ai/sdk'
+import { generateText } from 'ai'
+import { google } from '@ai-sdk/google'
+import { getSessionUser } from '@/lib/supabaseServer'
+import { AI_MODEL } from '@/lib/llm'
 
 export const maxDuration = 30
 
-const MODEL = 'claude-sonnet-5'
+const MODEL = AI_MODEL
 
 const EXTRACT_PROMPT = `Extract this job posting into strict JSON. Use ONLY information present in the text. If a field is not stated, use an empty string — do NOT guess, infer, or invent anything (especially never invent a hiring manager's name).
 
@@ -31,6 +34,7 @@ function parseJson(raw: string): Record<string, string> | null {
 }
 
 export async function POST(request: Request) {
+  if (!(await getSessionUser())) return Response.json({ error: 'Please sign in.' }, { status: 401 })
   let body: { text?: string; url?: string; apiKey?: string; firecrawlApiKey?: string }
   try {
     body = await request.json()
@@ -38,9 +42,8 @@ export async function POST(request: Request) {
     return Response.json({ error: 'Invalid JSON body' }, { status: 400 })
   }
 
-  const apiKey = body.apiKey?.trim() || process.env.ANTHROPIC_API_KEY
-  if (!apiKey) {
-    return Response.json({ error: 'No Anthropic API key. Add one in your Profile.' }, { status: 401 })
+  if (!process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
+    return Response.json({ error: 'AI is not configured on the server yet.' }, { status: 503 })
   }
 
   let text = (body.text ?? '').trim()
@@ -80,13 +83,11 @@ export async function POST(request: Request) {
   }
 
   try {
-    const anthropic = new Anthropic({ apiKey })
-    const res = await anthropic.messages.create({
-      model: MODEL,
-      max_tokens: 1500,
-      messages: [{ role: 'user', content: EXTRACT_PROMPT + text.slice(0, 12000) }],
+    const { text: rawText } = await generateText({
+      model: google(MODEL),
+      maxOutputTokens: 1500,
+      prompt: EXTRACT_PROMPT + text.slice(0, 12000),
     })
-    const rawText = res.content[0].type === 'text' ? res.content[0].text : ''
     const parsed = parseJson(rawText)
     if (!parsed) {
       return Response.json({ error: 'Could not extract the job details. Try pasting cleaner text.' }, { status: 422 })

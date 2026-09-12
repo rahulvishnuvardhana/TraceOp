@@ -1,9 +1,10 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import type { CoopJob } from './types'
 import { generateId } from './utils'
 import { appendLog } from './log'
+import { pullCoop, pushCoop } from './sync'
 
 const KEY = 'veleye-coop-v1'
 
@@ -38,13 +39,31 @@ export function emptyJob(): CoopJob {
 
 export function useCoopState() {
   const [jobs, setJobs] = useState<CoopJob[] | null>(null)
+  const pushRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  useEffect(() => { setJobs(load()) }, [])
+  useEffect(() => {
+    const local = load()
+    setJobs(local)
+    // Reconcile with the account: DB wins when it has rows; otherwise migrate
+    // local up once. No-op when signed out / unconfigured.
+    ;(async () => {
+      const remote = await pullCoop()
+      if (!remote) return
+      if (remote.length) {
+        save(remote)
+        setJobs(remote)
+      } else if (local.length) {
+        void pushCoop(local)
+      }
+    })()
+  }, [])
 
   const persist = useCallback((updater: (prev: CoopJob[]) => CoopJob[]) => {
     setJobs(prev => {
       const next = updater(prev ?? [])
       save(next)
+      if (pushRef.current) clearTimeout(pushRef.current)
+      pushRef.current = setTimeout(() => { void pushCoop(next) }, 800)
       return next
     })
   }, [])

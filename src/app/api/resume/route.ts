@@ -1,4 +1,5 @@
-import Anthropic from '@anthropic-ai/sdk'
+import { llmText, llmMessages } from '@/lib/llm'
+import { getSessionUser } from '@/lib/supabaseServer'
 
 const EXTRACT_PROMPT = `Extract profile information from this resume. Return ONLY a valid JSON object with these exact fields. Use null for any field you cannot confidently extract — do NOT guess, invent, or infer values.
 
@@ -19,6 +20,7 @@ Rules:
 - Return raw JSON only. No markdown code fences, no explanation.`
 
 export async function POST(request: Request) {
+  if (!(await getSessionUser())) return Response.json({ error: 'Please sign in.' }, { status: 401 })
   let body: { fileData: string; fileType: string; apiKey?: string }
   try {
     body = await request.json()
@@ -26,45 +28,22 @@ export async function POST(request: Request) {
     return Response.json({ error: 'Invalid request body' }, { status: 400 })
   }
 
-  const apiKey = body.apiKey?.trim() || process.env.ANTHROPIC_API_KEY
-  if (!apiKey) {
-    return Response.json(
-      { error: 'No API key. Add your Anthropic key in Profile first.' },
-      { status: 401 },
-    )
+  if (!process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
+    return Response.json({ error: 'AI is not configured on the server yet.' }, { status: 503 })
   }
 
-  const anthropic = new Anthropic({ apiKey })
-
   try {
-    let messageContent: Anthropic.Messages.MessageParam['content']
-
+    let raw: string
     if (body.fileType === 'application/pdf') {
-      // Send as a base64-encoded PDF document
-      messageContent = [
-        {
-          type: 'document' as const,
-          source: {
-            type: 'base64' as const,
-            media_type: 'application/pdf' as const,
-            data: body.fileData,
-          },
-        },
-        { type: 'text' as const, text: EXTRACT_PROMPT },
-      ]
+      // Send the base64 PDF as a file part (Gemini reads PDFs natively).
+      raw = (await llmMessages([{ role: 'user', content: [
+        { type: 'file', data: body.fileData, mediaType: 'application/pdf' },
+        { type: 'text', text: EXTRACT_PROMPT },
+      ] }], { maxTokens: 1024 })).trim()
     } else {
-      // Plain text resume — decode from base64 and send as text
       const text = Buffer.from(body.fileData, 'base64').toString('utf-8')
-      messageContent = `Resume content:\n\n${text}\n\n---\n\n${EXTRACT_PROMPT}`
+      raw = (await llmText(`Resume content:\n\n${text}\n\n---\n\n${EXTRACT_PROMPT}`, { maxTokens: 1024 })).trim()
     }
-
-    const response = await anthropic.messages.create({
-      model: 'claude-sonnet-5',
-      max_tokens: 1024,
-      messages: [{ role: 'user', content: messageContent }],
-    })
-
-    const raw = response.content[0].type === 'text' ? response.content[0].text.trim() : ''
 
     // Strip markdown fences if present
     const jsonStr = raw.replace(/^```(?:json)?\n?/, '').replace(/\n?```$/, '').trim()

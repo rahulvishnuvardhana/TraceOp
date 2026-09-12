@@ -8,7 +8,7 @@ import {
 } from 'recharts'
 import { useTrackerState } from '@/lib/storage'
 import { useCoopState } from '@/lib/coopStorage'
-import { getLogs, describeEvent, getEventIcon, getEventColor, fmtLogTime } from '@/lib/log'
+import { getLogs, mergeLogsFromDb, describeEvent, getEventIcon, getEventColor, fmtLogTime } from '@/lib/log'
 import type { LogEntry } from '@/lib/types'
 import {
   computeKpis, momentum, activitySeries, pipelineFunnel, statusDistribution,
@@ -63,7 +63,11 @@ export default function AnalyticsDashboard() {
   const router = useRouter()
   const [logs, setLogs] = useState<LogEntry[]>([])
   const [ready, setReady] = useState(false)
-  useEffect(() => { setLogs(getLogs(500)); setReady(true) }, [])
+  useEffect(() => {
+    setLogs(getLogs(500)); setReady(true)
+    // Pull the account's activity and re-render with the merged set.
+    mergeLogsFromDb().then(m => setLogs(m.slice(0, 500))).catch(() => {})
+  }, [])
 
   if (!state || !ready) return <div style={{ padding: 40, fontFamily: mono, color: 'var(--ink-soft)' }}>Loading…</div>
 

@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import type { LogEntry } from '@/lib/types'
-import { getLogs, clearLogs, describeEvent, getEventIcon, getEventColor, fmtLogTime } from '@/lib/log'
+import { getLogs, mergeLogsFromDb, clearLogs, describeEvent, getEventIcon, getEventColor, fmtLogTime } from '@/lib/log'
 
 interface Props {
   isOpen: boolean
@@ -14,7 +14,9 @@ export default function LogViewer({ isOpen, onToggle }: Props) {
   const [cleared, setCleared] = useState(false)
 
   useEffect(() => {
-    if (isOpen) setEntries(getLogs(200))
+    if (!isOpen) return
+    setEntries(getLogs(200))
+    mergeLogsFromDb().then(m => setEntries(m.slice(0, 200))).catch(() => {})
   }, [isOpen])
 
   function handleClear() {

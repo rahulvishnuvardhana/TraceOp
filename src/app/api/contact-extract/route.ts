@@ -1,10 +1,8 @@
-import Anthropic from '@anthropic-ai/sdk'
+import { llmText } from '@/lib/llm'
+import { getSessionUser } from '@/lib/supabaseServer'
 import type { Paper } from '@/lib/types'
 
 export const maxDuration = 30
-
-// Highest-capability Claude model — used for scraping/extraction and verification accuracy
-const SCRAPE_MODEL = 'claude-opus-4-8'
 
 /* ── URL fetching helpers — powered by Firecrawl (handles JS-rendered pages, anti-bot, clean markdown) ── */
 
@@ -237,17 +235,11 @@ async function searchGitHubCandidates(name: string): Promise<GitHubCandidate[]> 
 }
 
 async function verifyCandidate(
-  anthropic: Anthropic,
   prof: ProfInfo,
   candidate: GitHubCandidate
 ): Promise<{ match: boolean; confidence: string }> {
   try {
-    const res = await anthropic.messages.create({
-      model: SCRAPE_MODEL,
-      max_tokens: 128,
-      messages: [{ role: 'user', content: VERIFY_PROMPT(prof, candidate) }],
-    })
-    const raw = res.content[0].type === 'text' ? res.content[0].text.trim() : ''
+    const raw = (await llmText(VERIFY_PROMPT(prof, candidate), { maxTokens: 128 })).trim()
     const jsonStr = raw.replace(/^```(?:json)?\n?/, '').replace(/\n?```$/, '').trim()
     try {
       const parsed = JSON.parse(jsonStr)
@@ -266,7 +258,6 @@ async function verifyCandidate(
 }
 
 async function findVerifiedGitHub(
-  anthropic: Anthropic,
   prof: ProfInfo
 ): Promise<string | null> {
   const candidates = await searchGitHubCandidates(prof.name)
@@ -275,7 +266,7 @@ async function findVerifiedGitHub(
   // Verify candidates in parallel — accept first high/medium confidence match
   const results = await Promise.all(
     candidates.map(async c => {
-      const verdict = await verifyCandidate(anthropic, prof, c)
+      const verdict = await verifyCandidate(prof, c)
       return { url: c.html_url, ...verdict }
     })
   )
@@ -290,6 +281,7 @@ async function findVerifiedGitHub(
 }
 
 export async function POST(request: Request) {
+  if (!(await getSessionUser())) return Response.json({ error: 'Please sign in.' }, { status: 401 })
   let body: { text?: string; url?: string; apiKey?: string; firecrawlApiKey?: string }
   try {
     body = await request.json()
@@ -297,9 +289,8 @@ export async function POST(request: Request) {
     return Response.json({ error: 'Invalid body' }, { status: 400 })
   }
 
-  const apiKey = body.apiKey?.trim() || process.env.ANTHROPIC_API_KEY
-  if (!apiKey) {
-    return Response.json({ error: 'No API key' }, { status: 401 })
+  if (!process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
+    return Response.json({ error: 'AI is not configured on the server yet.' }, { status: 503 })
   }
 
   // Resolve input: explicit url param, or text that looks like a URL, or plain text
@@ -326,20 +317,10 @@ export async function POST(request: Request) {
     return Response.json({ error: 'No text or URL provided' }, { status: 400 })
   }
 
-  const anthropic = new Anthropic({ apiKey })
-
   // Step 1: Extract contact fields from text
   let extracted: Record<string, unknown>
   try {
-    const res = await anthropic.messages.create({
-      model: SCRAPE_MODEL,
-      max_tokens: 1800,
-      messages: [{
-        role: 'user',
-        content: `${EXTRACT_PROMPT}\n\nText:\n${inputText.slice(0, 10000)}`,
-      }],
-    })
-    const raw = res.content[0].type === 'text' ? res.content[0].text.trim() : ''
+    const raw = (await llmText(`${EXTRACT_PROMPT}\n\nText:\n${inputText.slice(0, 10000)}`, { maxTokens: 1800 })).trim()
     const jsonStr = raw.replace(/^```(?:json)?\n?/, '').replace(/\n?```$/, '').trim()
     try {
       extracted = JSON.parse(jsonStr)
@@ -378,7 +359,7 @@ export async function POST(request: Request) {
       area: (extracted.area as string) ?? null,
       keywords: (extracted.keywords as string) ?? null,
     }
-    extracted.githubUrl = await findVerifiedGitHub(anthropic, prof)
+    extracted.githubUrl = await findVerifiedGitHub(prof)
   }
 
   return Response.json({ extracted, pagesRead })

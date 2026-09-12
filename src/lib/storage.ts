@@ -4,6 +4,8 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import type { TrackerState, UserProfile, DayData, Paper } from './types'
 import { TOTAL_DAYS, DEFAULT_TASKS, generateId } from './utils'
 import { toUserProfile } from './verifiedProfile'
+import { pullContacts, pushContacts, pullProfile, pushProfile } from './sync'
+import { mergeLogsFromDb } from './log'
 
 // Older saves stored recentPapers as a single "• Title (Year)" string — convert to Paper[]
 function coercePapers(val: unknown): Paper[] {
@@ -142,11 +144,39 @@ export function useTrackerState() {
   const [state, setState] = useState<TrackerState | null>(null)
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('idle')
   const idleRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const pushRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // Pushes are held until the first pull settles, so an early edit on a fresh
+  // device can't overwrite the account's onboarding profile with the local seed.
+  const readyRef = useRef(false)
 
-  // Load from localStorage on mount
+  // Load from localStorage on mount, then reconcile with the account.
   useEffect(() => {
-    const loaded = loadState()
-    setState(loaded ?? defaultState())
+    const local = loadState() ?? defaultState()
+    setState(local)
+    // Background: pull the account's contacts + profile. DB wins when it has
+    // contacts; otherwise migrate local up once. No-op when signed out.
+    ;(async () => {
+      try {
+        const [dbContacts, dbProfile] = await Promise.all([pullContacts(), pullProfile(local.profile)])
+        if (!dbContacts && !dbProfile) return
+        setState(prev => {
+          const base = prev ?? local
+          let contacts = base.contacts
+          if (dbContacts) {
+            if (dbContacts.length) contacts = dbContacts
+            else if (base.contacts.length) void pushContacts(base.contacts)
+          }
+          const profile = dbProfile ?? base.profile
+          const next = { ...base, contacts, profile }
+          saveLocal(next)
+          return next
+        })
+      } finally {
+        readyRef.current = true
+      }
+    })()
+    // Reconcile the activity log too (writes localStorage for the dashboard).
+    void mergeLogsFromDb()
   }, [])
 
   const update = useCallback(
@@ -161,6 +191,16 @@ export function useTrackerState() {
           setSaveStatus('saved')
           idleRef.current = setTimeout(() => setSaveStatus('idle'), 1800)
         }, 300)
+        // Background push to the account (debounced). Held until the initial
+        // pull settles; self-gates to a no-op when signed out.
+        if (pushRef.current) clearTimeout(pushRef.current)
+        const snapContacts = next.contacts
+        const snapProfile = next.profile
+        pushRef.current = setTimeout(() => {
+          if (!readyRef.current) return
+          void pushContacts(snapContacts)
+          void pushProfile(snapProfile)
+        }, 800)
         return next
       })
     },
@@ -172,6 +212,9 @@ export function useTrackerState() {
     saveLocal(fresh)
     setState(fresh)
     setSaveStatus('idle')
+    // Clear the account's tracked professors. The account profile (identity set
+    // at onboarding) is intentionally left intact.
+    void pushContacts([])
   }, [])
 
   const addContact = useCallback((): string => {

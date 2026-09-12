@@ -1,17 +1,49 @@
 'use client'
 
 import type { LogEntry, LogEventType } from './types'
+import { pushLog, pushLogs, pullLogs, clearLogsRemote } from './sync'
 
 const LOG_KEY = 'veleye-logs-v1'
 const MAX_LOGS = 500
 
 export function appendLog(entry: Omit<LogEntry, 'ts'>): void {
+  const full: LogEntry = { ...entry, ts: new Date().toISOString() }
   try {
     const logs = getLogs(MAX_LOGS)
-    logs.unshift({ ...entry, ts: new Date().toISOString() })
+    logs.unshift(full)
     if (logs.length > MAX_LOGS) logs.splice(MAX_LOGS)
     localStorage.setItem(LOG_KEY, JSON.stringify(logs))
   } catch {}
+  // Mirror to the account (no-op when signed out / unconfigured).
+  void pushLog(full)
+}
+
+/**
+ * Reconcile the browser log cache with the account log. Pulls the account's
+ * entries, unions them with local (deduped by ts+type), writes the merged set
+ * back to localStorage, and, if local had entries the account lacked, uploads
+ * them once. Returns the merged list. No-op (returns local) when signed out.
+ */
+export async function mergeLogsFromDb(): Promise<LogEntry[]> {
+  const local = getLogs(MAX_LOGS)
+  const remote = await pullLogs(MAX_LOGS)
+  if (!remote) return local
+  const remoteKeys = new Set(remote.map(e => `${e.ts}|${e.type}`))
+  const localOnly = local.filter(e => !remoteKeys.has(`${e.ts}|${e.type}`))
+  if (localOnly.length) void pushLogs(localOnly)
+
+  const seen = new Set<string>()
+  const merged: LogEntry[] = []
+  for (const e of [...remote, ...local]) {
+    const key = `${e.ts}|${e.type}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    merged.push(e)
+  }
+  merged.sort((a, b) => (a.ts < b.ts ? 1 : -1))
+  if (merged.length > MAX_LOGS) merged.splice(MAX_LOGS)
+  try { localStorage.setItem(LOG_KEY, JSON.stringify(merged)) } catch {}
+  return merged
 }
 
 export function getLogs(limit = 200): LogEntry[] {
@@ -26,6 +58,7 @@ export function getLogs(limit = 200): LogEntry[] {
 
 export function clearLogs(): void {
   try { localStorage.removeItem(LOG_KEY) } catch {}
+  void clearLogsRemote()
 }
 
 const EVENT_ICONS: Record<LogEventType, string> = {
