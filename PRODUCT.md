@@ -26,7 +26,7 @@ The student works from their own tools and mailbox: they paste a job description
 
 Capabilities: professor outreach tracker; Faculty Radar (discover Northeastern faculty by research area via OpenAlex); Job discovery feed (real roles from Greenhouse/Lever/Ashby public boards, fit-scored); Co-op workflow that assesses fit, drafts a hiring-manager pitch, and gives provenance-tagged resume tailoring with explicit gap questions; an Overview analytics dashboard; and an MCP server exposing search/assess/pitch/tailor tools.
 
-Constraints (durable): sanctioned/public data only, no scraping of restricted sites; never fabricate; Northeastern-focused for now (faculty discovery, prompts, and eligibility are NU/F-1 specific); local-first with no authentication yet (the multi-user product intent implies future auth and per-user storage, explicitly undecided); generation via the Anthropic API, embeddings via free/open-source models; local development currently requires Node 22 (a Turbopack dev issue on Node 24, though build and serve work on 24).
+Constraints (durable): sanctioned/public data only, no scraping of restricted sites; never fabricate; Northeastern-focused for now (faculty discovery, prompts, and eligibility are NU/F-1 specific); local-first with no authentication yet (the multi-user product intent implies future auth and per-user storage, explicitly undecided); generation via Google Gemini (free tier), embeddings via free/open-source models; local development currently requires Node 22 (a Turbopack dev issue on Node 24, though build and serve work on 24).
 
 ## Brand Commitments
 

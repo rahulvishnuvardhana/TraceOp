@@ -71,7 +71,7 @@ export interface DayData {
 
 export interface UserProfile {
   name: string
-  apiKey: string            // Anthropic API key — stored in localStorage, never server
+  apiKey: string            // optional user-provided LLM API key — stored in localStorage, never server
   program: string
   skills: string
   researchInterests: string

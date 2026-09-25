@@ -9,11 +9,11 @@ Drive your TraceOp job search from any MCP client (Claude Code, Claude Desktop).
 - `tailor_resume({ jobDescription, profile? })` — tailoring advice with per-bullet provenance + gap questions.
 
 ## Config
-Set `ANTHROPIC_API_KEY` in the env, or drop a `traceop.config.json` in the working directory:
+Set `GOOGLE_GENERATIVE_AI_API_KEY` in the env (free key at [Google AI Studio](https://aistudio.google.com/apikey)), or drop a `traceop.config.json` in the working directory:
 
 ```json
 {
-  "anthropicApiKey": "sk-ant-...",
+  "googleApiKey": "AIza...",
   "profile": { "program": "MS CS", "skills": "Python, PyTorch, SQL", "resumeHighlights": "…", "githubUrl": "github.com/you" },
   "companies": [
     { "source": "greenhouse", "slug": "stripe", "label": "Stripe" },
@@ -30,8 +30,8 @@ Add to your MCP config (`.mcp.json` for Claude Code, or Claude Desktop's config)
   "mcpServers": {
     "traceop": {
       "command": "node",
-      "args": ["C:/Users/irumb/OneDrive/Documents/ta-tracker/mcp/veleye-mcp.mjs"],
-      "env": { "ANTHROPIC_API_KEY": "sk-ant-..." }
+      "args": ["C:/Users/irumb/OneDrive/Documents/ta-tracker/mcp/traceop-mcp.mjs"],
+      "env": { "GOOGLE_GENERATIVE_AI_API_KEY": "AIza..." }
     }
   }
 }

@@ -66,7 +66,7 @@ export default function PrivacyPage() {
       <P>We may update this policy as the app changes. The date at the top shows the last update. Please check back from time to time.</P>
 
       <H2>Contact</H2>
-      <P>Questions about privacy can go to [contact email]. See also our <a href="/terms">Terms and Conditions</a>.</P>
+      <P>Questions about privacy can go to <a href="mailto:vishnuvardhana.r@northeastern.edu">vishnuvardhana.r@northeastern.edu</a>. See also our <a href="/terms">Terms and Conditions</a>.</P>
     </LegalShell>
   )
 }

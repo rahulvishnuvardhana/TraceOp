@@ -12,7 +12,7 @@
     "lint": "eslint",
     "test": "vitest run",
     "test:watch": "vitest",
-    "mcp": "node mcp/veleye-mcp.mjs",
+    "mcp": "node mcp/traceop-mcp.mjs",
     "e2e": "playwright test"
   },
   "dependencies": {

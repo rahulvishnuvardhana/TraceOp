@@ -1,19 +1,26 @@
 #!/usr/bin/env node
 // TraceOp MCP server — lets your own Claude agent drive the job search.
 // Stateless tools (no DB): search_jobs (public ATS boards), assess_fit,
-// draft_pitch, tailor_resume (Anthropic + the same anti-hallucination prompts
-// as the app). Config: env ANTHROPIC_API_KEY, or a traceop.config.json in cwd
-// with { anthropicApiKey, profile, companies }.
+// draft_pitch, tailor_resume (Google Gemini Flash — same free model and
+// anti-hallucination prompts as the app). Config: env
+// GOOGLE_GENERATIVE_AI_API_KEY, or a traceop.config.json in cwd with
+// { googleApiKey, profile, companies }.
 
 import { readFileSync, existsSync } from 'node:fs'
-import Anthropic from '@anthropic-ai/sdk'
+import { generateText } from 'ai'
+import { google } from '@ai-sdk/google'
 import { Server } from '@modelcontextprotocol/sdk/server/index.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { ListToolsRequestSchema, CallToolRequestSchema } from '@modelcontextprotocol/sdk/types.js'
 
 let cfg = {}
 if (existsSync('traceop.config.json')) { try { cfg = JSON.parse(readFileSync('traceop.config.json', 'utf8')) } catch {} }
-const API_KEY = process.env.ANTHROPIC_API_KEY || cfg.anthropicApiKey || ''
+// The @ai-sdk/google provider reads GOOGLE_GENERATIVE_AI_API_KEY from the env.
+if (!process.env.GOOGLE_GENERATIVE_AI_API_KEY && cfg.googleApiKey) process.env.GOOGLE_GENERATIVE_AI_API_KEY = cfg.googleApiKey
+const API_KEY = process.env.GOOGLE_GENERATIVE_AI_API_KEY || ''
+// "gemini-flash-latest" is an alias that always resolves to the current free
+// flash model, so the server does not break when a pinned version is retired.
+const AI_MODEL = 'gemini-flash-latest'
 const DEFAULT_PROFILE = cfg.profile || {}
 const DEFAULT_COMPANIES = cfg.companies || [
   { source: 'greenhouse', slug: 'stripe', label: 'Stripe' },
@@ -44,7 +51,7 @@ async function fetchJobs(companies) {
   return jobs.sort((a, b) => (b.postedAt || '').localeCompare(a.postedAt || ''))
 }
 
-// ── Anthropic prompts (same anti-hallucination stance as the app) ──
+// ── Prompts (same anti-hallucination stance as the app) ──
 function profileBlock(p) {
   return `Program: ${p.program || 'n/a'}; Skills: ${p.skills || 'n/a'}; Interests: ${p.researchInterests || 'n/a'}; Highlights: ${p.resumeHighlights || 'n/a'}; GitHub: ${p.githubUrl || 'n/a'}.`
 }
@@ -63,13 +70,12 @@ const PROMPTS = {
   }),
 }
 async function runPrompt(kind, jd, profile) {
-  if (!API_KEY) return 'Error: no ANTHROPIC_API_KEY (set env or traceop.config.json).'
+  if (!API_KEY) return 'Error: no GOOGLE_GENERATIVE_AI_API_KEY (set env or googleApiKey in traceop.config.json). Get a free key at https://aistudio.google.com/apikey.'
   if (!jd || !jd.trim()) return 'Error: jobDescription is required.'
   const p = { ...DEFAULT_PROFILE, ...(profile || {}) }
   const { system, user } = PROMPTS[kind](jd, p)
-  const anthropic = new Anthropic({ apiKey: API_KEY })
-  const res = await anthropic.messages.create({ model: 'claude-sonnet-5', max_tokens: 1500, system, messages: [{ role: 'user', content: user }] })
-  return res.content[0]?.type === 'text' ? res.content[0].text : ''
+  const { text } = await generateText({ model: google(AI_MODEL), system, prompt: user, maxOutputTokens: 1500 })
+  return text
 }
 
 // ── MCP wiring ──
@@ -88,7 +94,7 @@ const TOOLS = [
   { name: 'tailor_resume', description: 'Resume-tailoring advice with per-bullet provenance and gap questions.', inputSchema: { type: 'object', properties: { jobDescription: { type: 'string' }, profile: { type: 'object' } }, required: ['jobDescription'] } },
 ]
 
-const server = new Server({ name: 'veleye', version: '1.0.0' }, { capabilities: { tools: {} } })
+const server = new Server({ name: 'traceop', version: '1.0.0' }, { capabilities: { tools: {} } })
 server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: TOOLS }))
 server.setRequestHandler(CallToolRequestSchema, async (req) => {
   const { name, arguments: args = {} } = req.params
@@ -115,4 +121,4 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
 })
 
 await server.connect(new StdioServerTransport())
-console.error('[veleye-mcp] ready on stdio')
+console.error('[traceop-mcp] ready on stdio')

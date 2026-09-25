@@ -33,7 +33,7 @@ export default function TermsPage() {
       <H2>Your responsibilities</H2>
       <UL>
         <LI>Keep your profile accurate. The quality of the help depends on the truth of what you enter.</LI>
-        <LI>Use your own Anthropic API key for AI features when one is required, and keep it secret.</LI>
+        <LI>Keep your account credentials secret. AI features run on the app's own model access, so you do not need to bring your own API key.</LI>
         <LI>Send outreach that is honest and respectful. Follow your university rules and anti spam rules.</LI>
         <LI>Do not use the app to harass anyone, to send bulk unsolicited email, or to break any law.</LI>
         <LI>Review every draft before you send it. You are responsible for what you send.</LI>
@@ -43,7 +43,7 @@ export default function TermsPage() {
       <P>TraceOp is built to never invent facts about you and to ask you a question instead of guessing. Even so, AI output can be wrong or incomplete. Always read a draft, check it against your real resume and eligibility, and edit it before you send it. TraceOp is not responsible for messages that you choose to send.</P>
 
       <H2>Data sources and third parties</H2>
-      <P>TraceOp uses public and sanctioned data sources only, such as OpenAlex, NSF, NIH, and public job boards. It also relies on third party services including Supabase for storage, Anthropic for AI, Firecrawl for reading public pages, and Vercel for hosting. Your use of those features is also subject to the terms of those services.</P>
+      <P>TraceOp uses public and sanctioned data sources only, such as OpenAlex, NSF, NIH, and public job boards. It also relies on third party services including Supabase for storage, Google (Gemini) for AI, Firecrawl for reading public pages, and Vercel for hosting. Your use of those features is also subject to the terms of those services.</P>
 
       <H2>No affiliation with Northeastern</H2>
       <P>TraceOp is an independent student project. It is not affiliated with, endorsed by, or sponsored by Northeastern University.</P>
@@ -61,10 +61,10 @@ export default function TermsPage() {
       <P>To the extent allowed by law, TraceOp and its author are not liable for any loss that results from using the app, including missed opportunities, messages you send, or decisions you make based on AI output.</P>
 
       <H2>Governing law</H2>
-      <P>These terms are governed by the laws of [your state or country], without regard to conflict of law rules.</P>
+      <P>These terms are governed by the laws of the Commonwealth of Massachusetts, USA, without regard to conflict of law rules.</P>
 
       <H2>Contact</H2>
-      <P>Questions about these terms can go to [contact email]. See also our <a href="/privacy">Privacy Policy</a>.</P>
+      <P>Questions about these terms can go to <a href="mailto:vishnuvardhana.r@northeastern.edu">vishnuvardhana.r@northeastern.edu</a>. See also our <a href="/privacy">Privacy Policy</a>.</P>
     </LegalShell>
   )
 }

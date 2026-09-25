@@ -35,7 +35,7 @@ export default function LogViewer({ isOpen, onToggle }: Props) {
     const blob = new Blob([lines], { type: 'text/plain' })
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
-    a.download = `veleye-log-${new Date().toISOString().slice(0, 10)}.txt`
+    a.download = `traceop-log-${new Date().toISOString().slice(0, 10)}.txt`
     a.click()
     URL.revokeObjectURL(a.href)
   }
