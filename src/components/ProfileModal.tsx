@@ -1,7 +1,8 @@
 'use client'
 
-import { useState, useRef } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import type { UserProfile } from '@/lib/types'
+import { getMasterResumeText, seedMasterResumeText, saveMasterResume, MASTER_RESUME_MIN } from '@/lib/masterResume'
 
 interface Props {
   isOpen: boolean
@@ -67,10 +68,32 @@ export default function ProfileModal({ isOpen, profile, onSave }: Props) {
   const [isDragOver, setIsDragOver] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
 
+  // Master resume — the required core artifact. Seed from the verified profile so a
+  // first-run user has a real master to edit rather than a blank box.
+  const [masterText, setMasterText] = useState('')
+  const [masterErr, setMasterErr] = useState(false)
+  const [hadMaster, setHadMaster] = useState(false)
+  useEffect(() => {
+    if (!isOpen) return
+    const existing = getMasterResumeText()
+    setHadMaster(existing.trim().length >= MASTER_RESUME_MIN)
+    setMasterText(existing || seedMasterResumeText())
+    setMasterErr(false)
+  }, [isOpen])
+
   if (!isOpen) return null
 
   function set<K extends keyof UserProfile>(key: K, value: UserProfile[K]) {
     setForm(prev => ({ ...prev, [key]: value }))
+  }
+
+  function handleSave() {
+    if (masterText.trim().length < MASTER_RESUME_MIN) {
+      setMasterErr(true)
+      return
+    }
+    saveMasterResume(masterText, hadMaster ? 'edited' : 'seed')
+    onSave(form)
   }
 
   // ── Resume extraction ──────────────────────────────────────
@@ -206,6 +229,40 @@ export default function ProfileModal({ isOpen, profile, onSave }: Props) {
         </div>
 
         <div className="px-6 py-5 flex flex-col gap-4">
+
+          {/* ── Master Resume (REQUIRED — the app's core artifact) ── */}
+          <div>
+            <div
+              className="text-xs uppercase tracking-widest mb-2 flex items-center gap-2"
+              style={{ fontFamily: 'var(--font-ibm-plex-mono)', color: 'var(--ink-soft)' }}
+            >
+              Master Resume
+              <span style={{ color: 'var(--accent-bright)', border: '1px solid var(--line-strong)', borderRadius: 999, padding: '0 7px', fontSize: 9, letterSpacing: '0.06em' }}>
+                required
+              </span>
+            </div>
+            <p className="text-xs" style={{ color: 'var(--ink-soft)', lineHeight: 1.6, margin: '0 0 8px' }}>
+              Your one canonical resume. Every tailored resume and job-fit score is built from this — and never invents anything beyond it. Seeded from your verified profile; edit it to match your real resume.
+            </p>
+            <textarea
+              value={masterText}
+              onChange={e => { setMasterText(e.target.value); if (masterErr) setMasterErr(false) }}
+              rows={10}
+              placeholder="Paste your full resume here — education, experience, projects, skills…"
+              style={{
+                ...inputBase,
+                resize: 'vertical',
+                minHeight: 180,
+                borderColor: masterErr ? 'var(--danger)' : 'var(--line)',
+                boxShadow: masterErr ? '0 0 0 2px color-mix(in srgb, var(--danger) 18%, transparent)' : 'none',
+              }}
+            />
+            <div className="text-xs mt-1" style={{ fontFamily: 'var(--font-ibm-plex-mono)', color: masterErr ? 'var(--danger)' : 'var(--ink-muted)' }}>
+              {masterErr
+                ? 'A master resume is required to finish setup — add your resume above.'
+                : `${masterText.trim().length} chars · used for every tailored resume`}
+            </div>
+          </div>
 
           {/* ── Resume Upload ── */}
           <div>
@@ -390,7 +447,7 @@ export default function ProfileModal({ isOpen, profile, onSave }: Props) {
           </div>
           <button
             type="button"
-            onClick={() => onSave(form)}
+            onClick={handleSave}
             className="px-6 py-2.5 rounded-xl text-sm font-semibold"
             style={{
               background: 'linear-gradient(135deg, var(--accent) 0%, var(--gold) 100%)',

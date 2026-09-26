@@ -27,12 +27,14 @@ export default function CommandPalette({ open, onClose }: { open: boolean; onClo
       { id: 'nav-papers', group: 'Go to', label: 'Papers', hint: '/research', href: '/research' },
       { id: 'nav-trk', group: 'Go to', label: 'Outreach', hint: '/professors', href: '/professors' },
       { id: 'nav-coop', group: 'Go to', label: 'Co-op', hint: '/coop', href: '/coop' },
+      { id: 'nav-resume', group: 'Go to', label: 'Resume', hint: '/resume', href: '/resume' },
     ]
     const actions: Cmd[] = [
       { id: 'act-addprof', group: 'Actions', label: 'Add a professor', hint: 'Tracker', href: '/professors' },
       { id: 'act-newcoop', group: 'Actions', label: 'Add a co-op job', hint: 'Co-op', href: '/coop' },
       { id: 'act-profile', group: 'Actions', label: 'Open your profile', hint: 'Tracker', href: '/professors' },
       { id: 'act-jobs', group: 'Actions', label: 'Browse fresh roles', hint: 'Jobs', href: '/jobs' },
+      { id: 'act-tailor', group: 'Actions', label: 'Tailor my resume to a job', hint: 'Resume', href: '/resume' },
     ]
     const profs: Cmd[] = contacts.filter(c => c.name?.trim()).slice(0, 40).map(c => ({ id: 'p-' + c.id, group: 'Professors', label: c.name, hint: [c.dept, c.area].filter(Boolean).join(' · ') || 'professor', href: '/professors' }))
     const cjobs: Cmd[] = coop.filter(j => j.title?.trim()).slice(0, 40).map(j => ({ id: 'j-' + j.id, group: 'Co-op jobs', label: j.title, hint: j.company || 'job', href: '/coop' }))

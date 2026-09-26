@@ -13,6 +13,7 @@ const NAV = [
   { href: '/research', label: 'Papers', icon: 'research' },
   { href: '/professors', label: 'Outreach', icon: 'professors' },
   { href: '/coop', label: 'Co-op', icon: 'coop' },
+  { href: '/resume', label: 'Resume', icon: 'resume' },
 ]
 
 function NavIcon({ name }: { name: string }) {
@@ -23,6 +24,7 @@ function NavIcon({ name }: { name: string }) {
     professors: (<><circle cx="12" cy="8" r="4" /><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1" /></>),
     coop: (<><rect x="4" y="3" width="16" height="18" rx="1.5" /><path d="M9 8h.01M15 8h.01M9 12h.01M15 12h.01M9 16h6" /></>),
     research: (<><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" /><path d="M14 3v6h6" /><path d="M9 13h6M9 17h4" /></>),
+    resume: (<><rect x="4" y="3" width="16" height="18" rx="2" /><circle cx="9" cy="8.5" r="1.9" /><path d="M13.5 8h3.5M7 13h10M7 16.5h7" /></>),
   }
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

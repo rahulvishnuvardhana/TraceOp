@@ -16,6 +16,7 @@ const TITLES: Record<string, string> = {
   '/research': 'Papers',
   '/professors': 'Outreach',
   '/coop': 'Co-op',
+  '/resume': 'Resume',
 }
 
 export default function TopBar({ onOpenPalette, onOpenNav, showMenu }: { onOpenPalette: () => void; onOpenNav?: () => void; showMenu?: boolean }) {
