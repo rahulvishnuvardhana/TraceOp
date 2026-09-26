@@ -2,6 +2,6 @@
   "framework": "nextjs",
   "regions": ["iad1"],
   "crons": [
-    { "path": "/api/cron/refresh-jobs", "schedule": "0 */12 * * *" }
+    { "path": "/api/cron/refresh-jobs", "schedule": "0 6 * * *" }
   ]
 }
