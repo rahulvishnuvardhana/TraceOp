@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTrackerState } from '@/lib/storage'
 import { computeFitScore, type FitLevel } from '@/lib/fitScore'
+import { campusesFor, CAMPUSES } from '@/lib/facultyCampus'
 import type { Contact, FacultyMatch, FacultyDirectoryEntry, UserProfile } from '@/lib/types'
 import { Card, Button, PageHero } from '@/components/ui'
 
@@ -45,6 +46,8 @@ export default function FacultyFeed() {
   const [q, setQ] = useState('')
   const [college, setCollege] = useState<string>('any')
   const [dept, setDept] = useState<string>('')
+  const [campusFilter, setCampusFilter] = useState<string>('any')
+  const [fitFilter, setFitFilter] = useState<string>('any')
 
   // Directory (DB)
   const [directory, setDirectory] = useState<FacultyDirectoryEntry[]>([])
@@ -77,15 +80,26 @@ export default function FacultyFeed() {
     [directory, college],
   )
 
+  // Fit computed once per faculty (used for the fit filter, the fit-first sort, and the card).
+  const fitByPage = useMemo(() => {
+    const m = new Map<string, ReturnType<typeof fitForDir>>()
+    for (const f of directory) m.set(f.facultyPage, fitForDir(f, profile))
+    return m
+  }, [directory, profile])
+
   const filteredDir = useMemo(() => {
     const s = q.trim().toLowerCase()
-    return directory.filter(f => {
+    const list = directory.filter(f => {
       if (college !== 'any' && f.college !== college) return false
       if (dept && f.dept !== dept) return false
+      if (campusFilter !== 'any' && !(campusesFor(f.name) as string[]).includes(campusFilter)) return false
+      if (fitFilter !== 'any' && (fitByPage.get(f.facultyPage)?.level ?? 'unknown') !== fitFilter) return false
       if (s && !(`${f.name} ${f.dept} ${f.title} ${f.email}`.toLowerCase().includes(s))) return false
       return true
     })
-  }, [directory, q, college, dept])
+    // Surface the strongest-fit professors first.
+    return list.sort((a, b) => (fitByPage.get(b.facultyPage)?.score ?? 0) - (fitByPage.get(a.facultyPage)?.score ?? 0))
+  }, [directory, q, college, dept, campusFilter, fitFilter, fitByPage])
 
   async function runSearch() {
     const query = q.trim()
@@ -161,6 +175,16 @@ export default function FacultyFeed() {
               <option value="">All departments</option>
               {depts.map(d => <option key={d} value={d}>{d}</option>)}
             </select>
+            <select value={campusFilter} onChange={e => setCampusFilter(e.target.value)} style={selectStyle} aria-label="Filter by campus">
+              <option value="any">All campuses</option>
+              {CAMPUSES.map(c => <option key={c} value={c}>{c}</option>)}
+            </select>
+            <select value={fitFilter} onChange={e => setFitFilter(e.target.value)} style={selectStyle} aria-label="Filter by fit">
+              <option value="any">All fit</option>
+              <option value="strong">Strong fit</option>
+              <option value="moderate">Moderate fit</option>
+              <option value="weak">Weak fit</option>
+            </select>
           </>
         )}
       </div>
@@ -179,7 +203,7 @@ export default function FacultyFeed() {
           )}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {filteredDir.slice(0, 400).map(f => {
-              const fit = fitForDir(f, profile); const cfg = FIT_CFG[fit.level]
+              const fit = fitByPage.get(f.facultyPage) ?? fitForDir(f, profile); const cfg = FIT_CFG[fit.level]
               const tracked = isTracked(f.name, f.facultyPage)
               return (
                 <Card key={f.facultyPage} style={{ padding: 14, display: 'flex', alignItems: 'center', gap: 14 }} className="card-lift">
@@ -192,6 +216,7 @@ export default function FacultyFeed() {
                       <span style={{ fontFamily: 'var(--font-space-grotesk)', fontSize: 15, fontWeight: 600, color: 'var(--ink)' }}>{f.name}</span>
                       {f.dept && <span style={{ padding: '1px 8px', borderRadius: 999, background: 'var(--surface-alt)', border: '1px solid var(--line)', color: 'var(--ink-soft)', fontFamily: mono, fontSize: 10 }}>{f.dept}</span>}
                       <span style={{ padding: '1px 8px', borderRadius: 999, background: 'var(--surface-alt)', border: '1px solid var(--line)', color: 'var(--ink-soft)', fontFamily: mono, fontSize: 10 }}>{f.college}</span>
+                      <span style={{ padding: '1px 8px', borderRadius: 999, background: 'var(--surface-alt)', border: '1px solid var(--line)', color: 'var(--ink-muted)', fontFamily: mono, fontSize: 10 }}>{campusesFor(f.name).join(', ')}</span>
                     </div>
                     <div style={{ fontFamily: mono, fontSize: 12, color: 'var(--ink-soft)', marginTop: 3 }}>
                       {f.title}
