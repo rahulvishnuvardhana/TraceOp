@@ -56,8 +56,14 @@ async function seedAndGoto(page: Page, state: unknown) {
 }
 
 test.beforeEach(async ({ page }) => {
-  // Pre-accept the cookie/analytics consent so its banner never overlaps controls.
-  await page.addInitScript(() => window.localStorage.setItem('veleye-consent-v1', 'accepted'))
+  // Pre-accept consent, and seed a master resume (now required to finish profile setup).
+  await page.addInitScript(() => {
+    window.localStorage.setItem('veleye-consent-v1', 'accepted')
+    window.localStorage.setItem('traceop-master-resume-v1', JSON.stringify({
+      text: 'Rahul Vishnuvardhana\nMS ECE, Northeastern University. Data engineering, machine learning, Python, SQL, PyTorch. SWE at Hexaware: 50+ batch pipelines, 50% faster incident resolution. Projects: LEO API Intelligence, TraceOp.',
+      updatedAt: new Date().toISOString(), source: 'upload',
+    }))
+  })
   // Mock the streaming AI endpoint so drafts are deterministic and free.
   await page.route('**/api/ai', route =>
     route.fulfill({ status: 200, contentType: 'text/plain; charset=utf-8', body: MOCK_DRAFT }),

@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react'
 import type { UserProfile } from '@/lib/types'
-import { getMasterResumeText, seedMasterResumeText, saveMasterResume, MASTER_RESUME_MIN } from '@/lib/masterResume'
+import { hasMasterResume, saveMasterResume, sectionsToText } from '@/lib/masterResume'
 
 interface Props {
   isOpen: boolean
@@ -68,16 +68,12 @@ export default function ProfileModal({ isOpen, profile, onSave }: Props) {
   const [isDragOver, setIsDragOver] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
 
-  // Master resume — the required core artifact. Seed from the verified profile so a
-  // first-run user has a real master to edit rather than a blank box.
-  const [masterText, setMasterText] = useState('')
+  // Master resume — the required core artifact, provided by uploading a resume file.
+  const [masterSet, setMasterSet] = useState(false)
   const [masterErr, setMasterErr] = useState(false)
-  const [hadMaster, setHadMaster] = useState(false)
   useEffect(() => {
     if (!isOpen) return
-    const existing = getMasterResumeText()
-    setHadMaster(existing.trim().length >= MASTER_RESUME_MIN)
-    setMasterText(existing || seedMasterResumeText())
+    setMasterSet(hasMasterResume())
     setMasterErr(false)
   }, [isOpen])
 
@@ -88,11 +84,10 @@ export default function ProfileModal({ isOpen, profile, onSave }: Props) {
   }
 
   function handleSave() {
-    if (masterText.trim().length < MASTER_RESUME_MIN) {
+    if (!masterSet && !hasMasterResume()) {
       setMasterErr(true)
       return
     }
-    saveMasterResume(masterText, hadMaster ? 'edited' : 'seed')
     onSave(form)
   }
 
@@ -121,60 +116,60 @@ export default function ProfileModal({ isOpen, profile, onSave }: Props) {
       reader.readAsDataURL(file)
     })
 
+    const fileType = file.type || 'text/plain'
     setExtractStatus('extracting')
-    setExtractMsg('Extracting profile from resume…')
+    setExtractMsg('Reading your resume with AI…')
 
     try {
-      const res = await fetch('/api/resume', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          fileData,
-          fileType: file.type || 'text/plain',
-        }),
-      })
+      // In parallel: extract full sections (the master resume) + flat profile fields.
+      const [sectRes, fieldRes] = await Promise.all([
+        fetch('/api/resume-build', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'extract', fileData, fileType }) }),
+        fetch('/api/resume', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fileData, fileType }) }),
+      ])
 
-      const json = await res.json()
-      if (!res.ok || json.error) {
-        setExtractStatus('error')
-        setExtractMsg(json.error ?? 'Extraction failed — please try again.')
-        return
+      // Master resume (required) — save the structured sections + flattened text.
+      const sectJson = await sectRes.json().catch(() => ({}))
+      let masterOk = false
+      if (sectRes.ok && sectJson.sections) {
+        const text = sectionsToText(sectJson.sections)
+        if (text.trim().length >= 40) {
+          saveMasterResume(text, { sections: sectJson.sections, fileName: file.name, source: 'upload' })
+          setMasterSet(true); setMasterErr(false); masterOk = true
+        }
       }
 
-      const extracted: ExtractResult = json.extracted
+      // Profile fields (best-effort auto-fill).
       const filled: string[] = []
-
-      // Auto-fill only non-null fields — map extract keys to profile keys (string fields only)
-      type StringProfileKey = 'name' | 'program' | 'skills' | 'researchInterests' | 'coursework' | 'githubUrl' | 'resumeHighlights' | 'extraContext'
-      const mapping: Array<[keyof ExtractResult, StringProfileKey]> = [
-        ['name', 'name'],
-        ['program', 'program'],
-        ['skills', 'skills'],
-        ['researchInterests', 'researchInterests'],
-        ['coursework', 'coursework'],
-        ['githubUrl', 'githubUrl'],
-        ['resumeHighlights', 'resumeHighlights'],
-      ]
-
-      setForm(prev => {
-        const next = { ...prev }
-        for (const [extractKey, profileKey] of mapping) {
-          const val = extracted[extractKey]
-          if (val && typeof val === 'string' && val.trim()) {
-            next[profileKey] = val.trim()
-            filled.push(PROFILE_FIELDS.find(f => f.key === profileKey)?.label ?? profileKey)
+      const fieldJson = await fieldRes.json().catch(() => ({}))
+      if (fieldRes.ok && fieldJson.extracted) {
+        const extracted: ExtractResult = fieldJson.extracted
+        type StringProfileKey = 'name' | 'program' | 'skills' | 'researchInterests' | 'coursework' | 'githubUrl' | 'resumeHighlights' | 'extraContext'
+        const mapping: Array<[keyof ExtractResult, StringProfileKey]> = [
+          ['name', 'name'], ['program', 'program'], ['skills', 'skills'],
+          ['researchInterests', 'researchInterests'], ['coursework', 'coursework'],
+          ['githubUrl', 'githubUrl'], ['resumeHighlights', 'resumeHighlights'],
+        ]
+        setForm(prev => {
+          const next = { ...prev }
+          for (const [ek, pk] of mapping) {
+            const val = extracted[ek]
+            if (val && typeof val === 'string' && val.trim()) {
+              next[pk] = val.trim()
+              filled.push(PROFILE_FIELDS.find(f => f.key === pk)?.label ?? pk)
+            }
           }
-        }
-        return next
-      })
+          return next
+        })
+      }
 
       setFilledFields(filled)
-      setExtractStatus('done')
-      setExtractMsg(
-        filled.length > 0
-          ? `Filled ${filled.length} field${filled.length > 1 ? 's' : ''} from your resume.`
-          : 'Resume read, but no fields could be confidently extracted.',
-      )
+      if (masterOk) {
+        setExtractStatus('done')
+        setExtractMsg(`Master resume saved${filled.length ? ` · ${filled.length} field${filled.length > 1 ? 's' : ''} auto-filled` : ''}.`)
+      } else {
+        setExtractStatus('error')
+        setExtractMsg(sectJson.error ?? 'Could not read the resume. Try a PDF or .txt export.')
+      }
     } catch (e) {
       setExtractStatus('error')
       setExtractMsg((e as Error).message ?? 'Network error — please try again.')
@@ -230,47 +225,13 @@ export default function ProfileModal({ isOpen, profile, onSave }: Props) {
 
         <div className="px-6 py-5 flex flex-col gap-4">
 
-          {/* ── Master Resume (REQUIRED — the app's core artifact) ── */}
-          <div>
-            <div
-              className="text-xs uppercase tracking-widest mb-2 flex items-center gap-2"
-              style={{ fontFamily: 'var(--font-ibm-plex-mono)', color: 'var(--ink-soft)' }}
-            >
-              Master Resume
-              <span style={{ color: 'var(--accent-bright)', border: '1px solid var(--line-strong)', borderRadius: 999, padding: '0 7px', fontSize: 9, letterSpacing: '0.06em' }}>
-                required
-              </span>
-            </div>
-            <p className="text-xs" style={{ color: 'var(--ink-soft)', lineHeight: 1.6, margin: '0 0 8px' }}>
-              Your one canonical resume. Every tailored resume and job-fit score is built from this — and never invents anything beyond it. Seeded from your verified profile; edit it to match your real resume.
-            </p>
-            <textarea
-              value={masterText}
-              onChange={e => { setMasterText(e.target.value); if (masterErr) setMasterErr(false) }}
-              rows={10}
-              placeholder="Paste your full resume here — education, experience, projects, skills…"
-              style={{
-                ...inputBase,
-                resize: 'vertical',
-                minHeight: 180,
-                borderColor: masterErr ? 'var(--danger)' : 'var(--line)',
-                boxShadow: masterErr ? '0 0 0 2px color-mix(in srgb, var(--danger) 18%, transparent)' : 'none',
-              }}
-            />
-            <div className="text-xs mt-1" style={{ fontFamily: 'var(--font-ibm-plex-mono)', color: masterErr ? 'var(--danger)' : 'var(--ink-muted)' }}>
-              {masterErr
-                ? 'A master resume is required to finish setup — add your resume above.'
-                : `${masterText.trim().length} chars · used for every tailored resume`}
-            </div>
-          </div>
-
-          {/* ── Resume Upload ── */}
+          {/* ── Master Resume (REQUIRED — uploaded, not pasted) ── */}
           <div>
             <div
               className="text-xs uppercase tracking-widest mb-2"
               style={{ fontFamily: 'var(--font-ibm-plex-mono)', color: 'var(--ink-soft)' }}
             >
-              Upload Resume <span style={{ textTransform: 'none', opacity: 0.6 }}>(optional — auto-fills your profile)</span>
+              Master Resume <span style={{ color: 'var(--accent-bright)', textTransform: 'none' }}>· required</span> <span style={{ textTransform: 'none', opacity: 0.6 }}>(upload it — we tailor &amp; score from this, and auto-fill your profile)</span>
             </div>
 
             <div
@@ -361,6 +322,12 @@ export default function ProfileModal({ isOpen, profile, onSave }: Props) {
               onChange={handleFileChange}
               style={{ display: 'none' }}
             />
+            {masterSet && (
+              <div style={{ fontFamily: 'var(--font-ibm-plex-mono)', fontSize: 11, color: 'var(--done)', marginTop: 8 }}>✓ Master resume saved.</div>
+            )}
+            {masterErr && (
+              <div style={{ fontFamily: 'var(--font-ibm-plex-mono)', fontSize: 11, color: 'var(--danger)', marginTop: 8 }}>A master resume is required. Upload your resume to finish setup.</div>
+            )}
           </div>
 
           {/* ── Profile fields ── */}

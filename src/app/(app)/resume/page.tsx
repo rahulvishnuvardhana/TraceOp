@@ -5,8 +5,9 @@ import { PageHero, Card } from '@/components/ui'
 import { formatOutput } from '@/lib/formatOutput'
 import { useCoopState } from '@/lib/coopStorage'
 import {
-  getMasterResumeText, saveMasterResume, seedMasterResumeText,
-  scoreResumeAgainstJob, MASTER_RESUME_MIN, type ResumeScore,
+  getMasterResume, saveMasterResume, sectionsToText,
+  scoreResumeAgainstJob, MASTER_RESUME_MIN,
+  type ResumeScore, type MasterResume,
 } from '@/lib/masterResume'
 
 const mono = 'var(--font-ibm-plex-mono)'
@@ -19,7 +20,6 @@ const field: React.CSSProperties = {
 const label: React.CSSProperties = {
   fontFamily: mono, fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.07em', color: 'var(--ink-soft)', marginBottom: 5, display: 'block',
 }
-
 const LEVEL_COLOR: Record<ResumeScore['level'], string> = {
   strong: 'var(--accent-bright)', moderate: 'var(--gold)', weak: 'var(--danger)',
 }
@@ -38,88 +38,138 @@ function Chips({ items, tone }: { items: string[]; tone: 'match' | 'gap' }) {
   )
 }
 
+type UploadStatus = 'idle' | 'reading' | 'extracting' | 'done' | 'error'
+
 export default function ResumePage() {
   const { jobs } = useCoopState()
 
-  const [master, setMaster] = useState('')
-  const [masterSaved, setMasterSaved] = useState('')
-  const [editingMaster, setEditingMaster] = useState(false)
+  const [master, setMaster] = useState<MasterResume | null>(null)
   const [loaded, setLoaded] = useState(false)
+  const [uploadStatus, setUploadStatus] = useState<UploadStatus>('idle')
+  const [uploadMsg, setUploadMsg] = useState('')
+  const [dragOver, setDragOver] = useState(false)
+  const fileRef = useRef<HTMLInputElement>(null)
 
   const [jobTitle, setJobTitle] = useState('')
   const [company, setCompany] = useState('')
   const [jd, setJd] = useState('')
 
   const [score, setScore] = useState<ResumeScore | null>(null)
-  const [out, setOut] = useState('')
-  const [busy, setBusy] = useState(false)
+  const [docHtml, setDocHtml] = useState('')
+  const [docLoading, setDocLoading] = useState(false)
+  const [brief, setBrief] = useState('')
+  const [briefLoading, setBriefLoading] = useState(false)
   const [err, setErr] = useState('')
-  const abortRef = useRef<AbortController | null>(null)
+  const briefAbort = useRef<AbortController | null>(null)
 
-  useEffect(() => {
-    const existing = getMasterResumeText()
-    setMaster(existing)
-    setMasterSaved(existing)
-    setEditingMaster(existing.trim().length < MASTER_RESUME_MIN)
-    setLoaded(true)
-  }, [])
+  useEffect(() => { setMaster(getMasterResume()); setLoaded(true) }, [])
 
-  const hasMaster = master.trim().length >= MASTER_RESUME_MIN
-  const masterDirty = master !== masterSaved
+  const hasMaster = (master?.text.trim().length ?? 0) >= MASTER_RESUME_MIN
+  const hasSections = !!master?.sections
 
-  function saveMaster() {
-    const m = saveMasterResume(master, 'edited')
-    setMasterSaved(m.text); setMaster(m.text); setEditingMaster(false)
+  async function onFile(file: File) {
+    const allowed = ['application/pdf', 'text/plain']
+    if (!allowed.includes(file.type) && !file.name.endsWith('.txt')) {
+      setUploadStatus('error'); setUploadMsg('Please upload a PDF or .txt resume.'); return
+    }
+    setUploadStatus('reading'); setUploadMsg('Reading file…')
+    const b64 = await new Promise<string>((res, rej) => {
+      const r = new FileReader()
+      r.onload = () => res((r.result as string).split(',')[1])
+      r.onerror = rej
+      r.readAsDataURL(file)
+    })
+    setUploadStatus('extracting'); setUploadMsg('Reading your resume with AI…')
+    try {
+      const resp = await fetch('/api/resume-build', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'extract', fileData: b64, fileType: file.type || 'text/plain' }),
+      })
+      const json = await resp.json().catch(() => ({}))
+      if (!resp.ok || !json.sections) { setUploadStatus('error'); setUploadMsg(json.error ?? 'Could not read the resume.'); return }
+      const text = sectionsToText(json.sections)
+      const m = saveMasterResume(text, { sections: json.sections, fileName: file.name, source: 'upload' })
+      setMaster(m); setUploadStatus('done'); setUploadMsg(`Saved from ${file.name}.`)
+    } catch (e) {
+      setUploadStatus('error'); setUploadMsg((e as Error).message ?? 'Upload failed.')
+    }
   }
-  function seedMaster() {
-    setMaster(seedMasterResumeText()); setEditingMaster(true)
+
+  async function tailor() {
+    if (!hasMaster) { setErr('Upload your master resume first.'); return }
+    if (!jd.trim()) { setErr('Paste a job description first.'); return }
+    setErr(''); setDocHtml(''); setBrief('')
+    setScore(scoreResumeAgainstJob(master!.text, jd)) // instant
+
+    // 1) Tailored resume document (downloadable) — needs the structured sections.
+    if (hasSections) {
+      setDocLoading(true)
+      fetch('/api/resume-build', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'generate', sections: master!.sections, format: 'professional', job: { title: jobTitle, company, jd } }),
+      })
+        .then(r => r.json())
+        .then(j => { if (j.html) setDocHtml(j.html); else if (j.error) setErr(j.error) })
+        .catch(e => setErr((e as Error).message))
+        .finally(() => setDocLoading(false))
+    }
+
+    // 2) Honest requirement-by-requirement brief (streamed).
+    briefAbort.current?.abort()
+    const ctrl = new AbortController()
+    briefAbort.current = ctrl
+    setBriefLoading(true)
+    try {
+      const res = await fetch('/api/resume-tailor', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ masterResume: master!.text, jd, jobTitle, company }),
+        signal: ctrl.signal,
+      })
+      if (!res.ok || !res.body) { const j = await res.json().catch(() => ({})); setErr(j.error || `Server error ${res.status}`); return }
+      const reader = res.body.getReader()
+      const dec = new TextDecoder()
+      while (true) { const { done, value } = await reader.read(); if (done) break; setBrief(p => p + dec.decode(value, { stream: true })) }
+    } catch (e) {
+      if ((e as Error).name !== 'AbortError') setErr((e as Error).message)
+    } finally {
+      setBriefLoading(false)
+    }
   }
+
+  function slug() {
+    return `${(company || jobTitle || 'tailored').replace(/[^a-z0-9]+/gi, '-').toLowerCase()}-resume`
+  }
+  function downloadDoc() {
+    if (!docHtml) return
+    const blob = new Blob([docHtml], { type: 'text/html' })
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(blob)
+    a.download = `${slug()}.html`
+    a.click()
+    URL.revokeObjectURL(a.href)
+  }
+  function printDoc() {
+    if (!docHtml) return
+    const w = window.open('', '_blank')
+    if (!w) { alert('Allow pop-ups to print or save as PDF.'); return }
+    w.document.write(docHtml); w.document.close()
+    setTimeout(() => { w.focus(); w.print() }, 400)
+  }
+
   function loadCoop(id: string) {
     const j = jobs?.find(x => x.id === id)
     if (!j) return
     setJobTitle(j.title || ''); setCompany(j.company || ''); setJd(j.jobDescription || '')
   }
 
-  async function tailor() {
-    if (!hasMaster) { setErr('Add your master resume first.'); return }
-    if (!jd.trim()) { setErr('Paste a job description first.'); return }
-    setErr(''); setOut(''); setBusy(true)
-    setScore(scoreResumeAgainstJob(master, jd)) // instant deterministic signal
-
-    abortRef.current?.abort()
-    const controller = new AbortController()
-    abortRef.current = controller
-    try {
-      const res = await fetch('/api/resume-tailor', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ masterResume: master, jd, jobTitle, company }),
-        signal: controller.signal,
-      })
-      if (!res.ok || !res.body) {
-        const j = await res.json().catch(() => ({}))
-        setErr(j.error || `Server error ${res.status}`); return
-      }
-      const reader = res.body.getReader()
-      const dec = new TextDecoder()
-      while (true) {
-        const { done, value } = await reader.read()
-        if (done) break
-        setOut(p => p + dec.decode(value, { stream: true }))
-      }
-    } catch (e) {
-      if ((e as Error).name !== 'AbortError') setErr((e as Error).message)
-    } finally {
-      setBusy(false)
-    }
-  }
-
   const savedCoop = (jobs ?? []).filter(j => j.title?.trim() && j.jobDescription?.trim())
+  const busy = docLoading || briefLoading
 
   return (
     <div style={{ maxWidth: 1180, margin: '0 auto', padding: '22px 26px 80px' }}>
       <PageHero
         title="Resume"
-        subtitle="Keep one honest master resume, then tailor it to any job and see how well you score before you apply. It only reworks what your master resume already says."
+        subtitle="Upload your resume once as your master, then tailor it to any job and download the tailored version. It only reworks what your master resume already says."
       />
 
       {!loaded ? (
@@ -129,61 +179,58 @@ export default function ResumePage() {
 
           {/* ── Left: master resume + job input ── */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-            {/* Master resume */}
             <Card style={{ padding: 18 }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 4 }}>
                 <div style={{ fontFamily: grotesk, fontSize: 14, fontWeight: 600, color: 'var(--ink)' }}>Master resume</div>
                 <span style={{ fontFamily: mono, fontSize: 11, color: hasMaster ? 'var(--accent-bright)' : 'var(--danger)' }}>
-                  {hasMaster ? `set · ${master.trim().length} chars` : 'required — not set'}
+                  {hasMaster ? 'set' : 'required — not set'}
                 </span>
               </div>
-              <p style={{ fontFamily: mono, fontSize: 11.5, color: 'var(--ink-soft)', margin: '0 0 10px', lineHeight: 1.6 }}>
-                The single source every tailored resume is built from. Nothing here is invented; edits are yours.
+              <p style={{ fontFamily: mono, fontSize: 11.5, color: 'var(--ink-soft)', margin: '0 0 12px', lineHeight: 1.6 }}>
+                Upload your resume once (PDF or .txt). Every tailored resume and score is built from it, and nothing is invented.
               </p>
 
-              {editingMaster ? (
-                <>
-                  <textarea
-                    value={master}
-                    onChange={e => setMaster(e.target.value)}
-                    rows={12}
-                    placeholder="Paste your full resume — education, experience, projects, skills…"
-                    style={{ ...field, resize: 'vertical', minHeight: 220, fontFamily: mono, fontSize: 12.5, lineHeight: 1.55 }}
-                  />
-                  <div style={{ display: 'flex', gap: 8, marginTop: 8, alignItems: 'center' }}>
-                    <button onClick={saveMaster} disabled={master.trim().length < MASTER_RESUME_MIN}
-                      style={{ fontFamily: mono, fontSize: 12, padding: '7px 14px', borderRadius: 8, cursor: master.trim().length < MASTER_RESUME_MIN ? 'not-allowed' : 'pointer',
-                        background: 'var(--accent-soft)', color: 'var(--accent-bright)', border: '1px solid var(--line-strong)', opacity: master.trim().length < MASTER_RESUME_MIN ? 0.5 : 1 }}>
-                      Save master
-                    </button>
-                    {!master.trim() && (
-                      <button onClick={seedMaster} style={{ fontFamily: mono, fontSize: 12, padding: '7px 14px', borderRadius: 8, cursor: 'pointer', background: 'transparent', color: 'var(--ink-soft)', border: '1px solid var(--line)' }}>
-                        Seed from my profile
-                      </button>
-                    )}
-                    {masterSaved && (
-                      <button onClick={() => { setMaster(masterSaved); setEditingMaster(false) }} style={{ fontFamily: mono, fontSize: 12, padding: '7px 14px', borderRadius: 8, cursor: 'pointer', background: 'transparent', color: 'var(--ink-muted)', border: '1px solid var(--line)' }}>
-                        Cancel
-                      </button>
-                    )}
+              {hasMaster && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12, padding: '8px 12px', background: 'var(--surface-alt)', border: '1px solid var(--line)', borderRadius: 9 }}>
+                  <span style={{ color: 'var(--accent-bright)' }}>✓</span>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: 13, color: 'var(--ink)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{master?.fileName || 'Master resume'}</div>
+                    <div style={{ fontFamily: mono, fontSize: 10, color: 'var(--ink-muted)' }}>
+                      {master?.updatedAt ? `updated ${new Date(master.updatedAt).toLocaleDateString()}` : ''}{!hasSections ? ' · re-upload to enable a downloadable tailored document' : ''}
+                    </div>
                   </div>
-                </>
-              ) : (
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <div style={{ flex: 1, fontFamily: mono, fontSize: 12, color: 'var(--ink-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {master.split('\n').find(Boolean)?.slice(0, 80) || 'No master resume yet.'}
-                  </div>
-                  <button onClick={() => setEditingMaster(true)} style={{ fontFamily: mono, fontSize: 12, padding: '7px 14px', borderRadius: 8, cursor: 'pointer', background: 'transparent', color: 'var(--accent-bright)', border: '1px solid var(--line-strong)' }}>
-                    {hasMaster ? 'Edit' : 'Add resume'}
-                  </button>
                 </div>
               )}
-              {masterDirty && !editingMaster && (
-                <div style={{ fontFamily: mono, fontSize: 10.5, color: 'var(--gold)', marginTop: 6 }}>Unsaved edits — re-open to save.</div>
-              )}
+
+              <div
+                onClick={() => fileRef.current?.click()}
+                onDragOver={e => { e.preventDefault(); setDragOver(true) }}
+                onDragLeave={() => setDragOver(false)}
+                onDrop={e => { e.preventDefault(); setDragOver(false); const f = e.dataTransfer.files?.[0]; if (f) onFile(f) }}
+                style={{
+                  border: `2px dashed ${dragOver ? 'var(--accent)' : 'var(--line)'}`, borderRadius: 11,
+                  background: dragOver ? 'var(--accent-soft)' : 'var(--surface-alt)', padding: '18px 16px',
+                  textAlign: 'center', cursor: uploadStatus === 'extracting' || uploadStatus === 'reading' ? 'wait' : 'pointer',
+                }}
+              >
+                {uploadStatus === 'reading' || uploadStatus === 'extracting' ? (
+                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
+                    <div style={{ width: 22, height: 22, border: '2px solid var(--line)', borderTopColor: 'var(--accent)', borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} />
+                    <div style={{ fontFamily: mono, fontSize: 12, color: 'var(--accent-bright)' }}>{uploadMsg}</div>
+                  </div>
+                ) : (
+                  <>
+                    <div style={{ fontFamily: grotesk, fontSize: 13.5, fontWeight: 600, color: 'var(--ink)' }}>{hasMaster ? 'Replace master resume' : 'Drop your resume here'}</div>
+                    <div style={{ fontFamily: mono, fontSize: 10.5, color: 'var(--ink-muted)', marginTop: 3 }}>PDF or .txt · AI extracts every section</div>
+                  </>
+                )}
+              </div>
+              {uploadStatus === 'error' && <div style={{ fontFamily: mono, fontSize: 11, color: 'var(--danger)', marginTop: 8 }}>{uploadMsg}</div>}
+              {uploadStatus === 'done' && <div style={{ fontFamily: mono, fontSize: 11, color: 'var(--done)', marginTop: 8 }}>{uploadMsg}</div>}
+              <input ref={fileRef} type="file" accept=".pdf,.txt,application/pdf,text/plain" style={{ display: 'none' }}
+                onChange={e => { const f = e.target.files?.[0]; if (f) onFile(f); e.target.value = '' }} />
             </Card>
 
-            {/* Job to tailor against */}
             <Card style={{ padding: 18 }}>
               <div style={{ fontFamily: grotesk, fontSize: 14, fontWeight: 600, color: 'var(--ink)', marginBottom: 12 }}>Tailor to a job</div>
 
@@ -207,19 +254,18 @@ export default function ResumePage() {
 
               <div style={{ display: 'flex', gap: 10, marginTop: 12, alignItems: 'center' }}>
                 <button onClick={tailor} disabled={busy}
-                  style={{ fontFamily: grotesk, fontSize: 13, fontWeight: 600, padding: '10px 18px', borderRadius: 9, cursor: busy ? 'default' : 'pointer',
-                    background: 'var(--accent)', color: '#04120B', border: 'none', opacity: busy ? 0.6 : 1 }}>
+                  style={{ fontFamily: grotesk, fontSize: 13, fontWeight: 600, padding: '10px 18px', borderRadius: 9, cursor: busy ? 'default' : 'pointer', background: 'var(--accent)', color: '#04120B', border: 'none', opacity: busy ? 0.6 : 1 }}>
                   {busy ? 'Tailoring…' : 'Tailor & score'}
                 </button>
-                {busy && (
-                  <button onClick={() => abortRef.current?.abort()} style={{ fontFamily: mono, fontSize: 12, padding: '9px 14px', borderRadius: 9, cursor: 'pointer', background: 'var(--surface-alt)', color: 'var(--danger)', border: '1px solid var(--line)' }}>Stop</button>
+                {briefLoading && (
+                  <button onClick={() => briefAbort.current?.abort()} style={{ fontFamily: mono, fontSize: 12, padding: '9px 14px', borderRadius: 9, cursor: 'pointer', background: 'var(--surface-alt)', color: 'var(--danger)', border: '1px solid var(--line)' }}>Stop</button>
                 )}
               </div>
               {err && <div style={{ fontFamily: mono, fontSize: 12, color: 'var(--danger)', marginTop: 10 }}>{err}</div>}
             </Card>
           </div>
 
-          {/* ── Right: score + tailored output ── */}
+          {/* ── Right: score + tailored resume document + honest brief ── */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             {score && (
               <Card style={{ padding: 18 }}>
@@ -233,37 +279,45 @@ export default function ResumePage() {
                 <div style={{ height: 7, borderRadius: 999, background: 'var(--surface-alt)', overflow: 'hidden', margin: '12px 0 14px' }}>
                   <div style={{ width: `${score.score}%`, height: '100%', background: LEVEL_COLOR[score.level], transition: 'width 0.4s' }} />
                 </div>
-                <p style={{ fontFamily: mono, fontSize: 10.5, color: 'var(--ink-muted)', margin: '0 0 12px', lineHeight: 1.6 }}>
-                  A fast keyword-coverage estimate of the JD against your master resume. The tailored brief below is the honest, requirement-by-requirement read.
-                </p>
-                {score.matched.length > 0 && (
-                  <div style={{ marginBottom: 12 }}>
-                    <div style={label}>Covered ({score.matched.length})</div>
-                    <Chips items={score.matched} tone="match" />
-                  </div>
-                )}
-                {score.missing.length > 0 && (
-                  <div>
-                    <div style={label}>Not found in your resume ({score.missing.length})</div>
-                    <Chips items={score.missing} tone="gap" />
-                  </div>
-                )}
+                {score.matched.length > 0 && <div style={{ marginBottom: 12 }}><div style={label}>Covered ({score.matched.length})</div><Chips items={score.matched} tone="match" /></div>}
+                {score.missing.length > 0 && <div><div style={label}>Not found in your resume ({score.missing.length})</div><Chips items={score.missing} tone="gap" /></div>}
               </Card>
             )}
 
-            {(out || busy) && (
+            {(docHtml || docLoading) && (
               <Card style={{ padding: 18 }}>
-                <div style={{ fontFamily: grotesk, fontSize: 14, fontWeight: 600, color: 'var(--ink)', marginBottom: 10 }}>Tailored brief</div>
-                {out
-                  ? <div className="ai-output" style={{ color: 'var(--ink)', fontSize: 13.5 }} dangerouslySetInnerHTML={{ __html: formatOutput(out) }} />
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 10, flexWrap: 'wrap' }}>
+                  <div style={{ fontFamily: grotesk, fontSize: 14, fontWeight: 600, color: 'var(--ink)' }}>Tailored resume</div>
+                  {docHtml && (
+                    <div style={{ display: 'flex', gap: 8 }}>
+                      <button onClick={printDoc} style={{ fontFamily: mono, fontSize: 12, padding: '7px 12px', borderRadius: 8, cursor: 'pointer', background: 'var(--accent-soft)', color: 'var(--accent-bright)', border: '1px solid var(--line-strong)' }}>Print / Save PDF</button>
+                      <button onClick={downloadDoc} style={{ fontFamily: mono, fontSize: 12, padding: '7px 12px', borderRadius: 8, cursor: 'pointer', background: 'var(--surface-alt)', color: 'var(--ink-soft)', border: '1px solid var(--line)' }}>Download HTML</button>
+                    </div>
+                  )}
+                </div>
+                {docHtml
+                  ? <div style={{ border: '1px solid var(--line)', borderRadius: 10, overflow: 'hidden', background: '#fff' }}>
+                      <iframe key={docHtml.length} srcDoc={docHtml} title="Tailored resume" style={{ width: '100%', height: 520, border: 'none', background: '#fff' }} />
+                    </div>
+                  : <div style={{ fontFamily: mono, fontSize: 12.5, color: 'var(--ink-soft)' }} className="animate-pulse">Building your tailored resume document…</div>}
+              </Card>
+            )}
+
+            {(brief || briefLoading) && (
+              <Card style={{ padding: 18 }}>
+                <div style={{ fontFamily: grotesk, fontSize: 14, fontWeight: 600, color: 'var(--ink)', marginBottom: 10 }}>Honest read: requirements &amp; gaps</div>
+                {brief
+                  ? <div className="ai-output" style={{ color: 'var(--ink)', fontSize: 13.5 }} dangerouslySetInnerHTML={{ __html: formatOutput(brief) }} />
                   : <div style={{ fontFamily: mono, fontSize: 12.5, color: 'var(--ink-soft)' }} className="animate-pulse">Reading the JD against your master resume…</div>}
               </Card>
             )}
 
-            {!score && !out && !busy && (
+            {!score && !docHtml && !brief && !busy && (
               <Card style={{ padding: 22 }}>
                 <div style={{ fontFamily: mono, fontSize: 12.5, color: 'var(--ink-muted)', lineHeight: 1.7 }}>
-                  Paste a job on the left and hit <span style={{ color: 'var(--accent-bright)' }}>Tailor &amp; score</span>. You will get a fit score, a requirement-by-requirement match, tailored bullets in Google&apos;s X-Y-Z form, keywords to add, and the honest gaps to answer before you apply.
+                  {hasMaster
+                    ? <>Paste a job on the left and hit <span style={{ color: 'var(--accent-bright)' }}>Tailor &amp; score</span>. You will get a fit score, a downloadable tailored resume (Print / Save PDF), and the honest gaps to answer before you apply.</>
+                    : <>Upload your resume on the left to set your master. Then tailor it to any job and download the tailored version.</>}
                 </div>
               </Card>
             )}

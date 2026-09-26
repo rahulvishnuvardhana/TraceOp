@@ -1,6 +1,10 @@
 import { llmText, llmMessages } from '@/lib/llm'
 import { getSessionUser } from '@/lib/supabaseServer'
 
+// Resume extract/generate are long AI calls; raise the function limit so Vercel
+// doesn't kill them at the short default (which surfaces to the client as a 500).
+export const maxDuration = 60
+
 const EXTRACT_PROMPT = `Extract every section from this resume and return ONLY a valid JSON object with these exact keys. Never invent or infer — use empty string "" for anything not present.
 
 {
@@ -31,13 +35,27 @@ interface TailorContact {
   recentPapers?: Array<{ title: string; url?: string; year?: string }>
 }
 
-function buildGeneratePrompt(sections: Record<string, any>, format: string, contact?: TailorContact): string {
+function buildGeneratePrompt(sections: Record<string, any>, format: string, contact?: TailorContact, job?: { title?: string; company?: string; jd?: string }): string {
   const p = sections.personal ?? {}
   const isModern = format === 'modern'
 
   const contact_ = [p.email, p.phone, p.location, p.linkedin, p.github].filter(Boolean).join(' | ')
 
-  const tailoringBlock = contact
+  const tailoringBlock = job
+    ? `
+
+--- TAILORING TO A JOB (use to guide the whole resume; do not print this section) ---
+This resume is being tailored for: ${job.title || 'a role'}${job.company ? ` at ${job.company}` : ''}.
+Job description:
+"""${(job.jd || '').slice(0, 4000)}"""
+
+Tailoring instructions (these OVERRIDE the "reproduce exactly" wording rule for the Summary, Experience, and Projects sections only):
+- Rewrite the Professional Summary for this role, grounded only in real facts from the content below.
+- Reframe Experience and Projects bullets using Google's X-Y-Z formula (accomplishment first, then the metric, then the method), aligned to the JD's requirements and vocabulary, and reorder within each section to surface the most relevant first.
+- Use ONLY real facts, numbers, tools, and experience present in the content below. Never invent or inflate; if the JD wants something the candidate does not have, leave it out.
+- Keep Education and Additional faithful to the content; you may reorder Skills to surface JD-relevant ones first.
+--- END TAILORING ---`
+    : contact
     ? `
 
 --- TAILORING CONTEXT (do not print this section in the resume; use it only to guide the summary line) ---
@@ -167,14 +185,14 @@ export async function POST(request: Request) {
 
   // ── ACTION: generate ─────────────────────────────────────────
   if (body.action === 'generate') {
-    const { sections, format, contact } = body
+    const { sections, format, contact, job } = body
     if (!sections) return Response.json({ error: 'No sections provided' }, { status: 400 })
 
     try {
-      const html = (await llmText(buildGeneratePrompt(sections, format ?? 'professional', contact), {
+      const html = (await llmText(buildGeneratePrompt(sections, format ?? 'professional', contact, job), {
         maxTokens: 6000,
-        system: contact
-          ? 'You are formatting a student\'s own resume content into HTML — you are not a copywriter. Preserve their exact wording verbatim; only handle layout, structure, and typography. The result should look like a resume a student formatted themselves in Word, not an AI-designed document: plain, no decorative elements, natural asymmetry. When professor tailoring context is provided, you may adjust ONLY the summary line to reference their research area, grounded in the student\'s real background. Return only the HTML document — no explanations, no markdown.'
+        system: (contact || job)
+          ? 'You are formatting and honestly tailoring a student\'s own resume content into HTML. Preserve their real facts and never invent experience, skills, tools, or metrics. When a job or professor tailoring context is provided, you may reframe the summary and the Experience and Projects bullets to align with it using Google\'s X-Y-Z formula, drawing ONLY on the real content. The result should look like a resume a student formatted themselves in Word: plain, no decorative elements. Return only the HTML document, no explanations, no markdown.'
           : 'You are formatting a student\'s own resume content into HTML — you are not a copywriter. Preserve their exact wording verbatim; only handle layout, structure, and typography. The result should look like a resume a student formatted themselves in Word, not an AI-designed document: plain, no decorative elements, natural asymmetry. Return only the HTML document — no explanations, no markdown.',
       })).trim()
       if (!html.toLowerCase().includes('<html')) {

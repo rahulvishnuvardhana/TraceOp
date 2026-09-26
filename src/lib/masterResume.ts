@@ -1,27 +1,48 @@
-// The MASTER RESUME — the app's single most important artifact. One canonical,
-// honest resume the user maintains once; every tailoring run derives from it and
-// never invents beyond it. Kept in its own localStorage store (not on UserProfile)
-// so a Supabase profile pull can't silently drop it.
-//
-// Seeded from the verified ground-truth profile so a first-run user already has a
-// real, accurate master to edit rather than a blank box.
-
-import { verifiedProfileText } from './verifiedProfile'
+// The MASTER RESUME — the app's single most important artifact. The user uploads
+// their real resume file once; it is extracted into structured sections (for
+// regenerating a tailored document) plus a flat text form (for scoring and the
+// honest tailoring brief). Every tailoring run derives from this and never invents
+// beyond it. Kept in its own localStorage store so a Supabase profile pull can't
+// drop it.
 
 export const MASTER_RESUME_KEY = 'traceop-master-resume-v1'
-export const MASTER_RESUME_MIN = 80 // chars — below this we treat it as "not set"
+export const MASTER_RESUME_MIN = 80 // chars of extracted text below which we treat it as "not set"
+
+export interface ResumeSections {
+  personal?: { name?: string; email?: string; phone?: string; location?: string; linkedin?: string; github?: string }
+  summary?: string
+  education?: string
+  experience?: string
+  projects?: string
+  skills?: string
+  additional?: string
+}
 
 export interface MasterResume {
   text: string
+  sections?: ResumeSections
+  fileName?: string
   updatedAt: string
-  source: 'seed' | 'edited' | 'upload'
+  source: 'upload' | 'edited'
 }
 
 const isBrowser = () => typeof window !== 'undefined'
 
-/** A real, sectioned starting resume built from the verified ground truth. */
-export function seedMasterResumeText(): string {
-  return verifiedProfileText()
+/** Flatten extracted sections into a readable resume text for scoring + the brief. */
+export function sectionsToText(s: ResumeSections): string {
+  const p = s.personal
+  const head = p
+    ? [p.name, [p.email, p.phone, p.location, p.linkedin, p.github].filter(Boolean).join(' | ')].filter(Boolean).join('\n')
+    : ''
+  return [
+    head,
+    s.summary && `SUMMARY\n${s.summary}`,
+    s.education && `EDUCATION\n${s.education}`,
+    s.experience && `EXPERIENCE\n${s.experience}`,
+    s.projects && `PROJECTS\n${s.projects}`,
+    s.skills && `SKILLS\n${s.skills}`,
+    s.additional && `ADDITIONAL\n${s.additional}`,
+  ].filter(Boolean).join('\n\n').trim()
 }
 
 export function getMasterResume(): MasterResume | null {
@@ -40,8 +61,21 @@ export function getMasterResumeText(): string {
   return getMasterResume()?.text ?? ''
 }
 
-export function saveMasterResume(text: string, source: MasterResume['source'] = 'edited'): MasterResume {
-  const m: MasterResume = { text: text.trim(), updatedAt: new Date().toISOString(), source }
+export function getMasterResumeSections(): ResumeSections | null {
+  return getMasterResume()?.sections ?? null
+}
+
+export function saveMasterResume(
+  text: string,
+  opts: { sections?: ResumeSections; fileName?: string; source?: MasterResume['source'] } = {},
+): MasterResume {
+  const m: MasterResume = {
+    text: text.trim(),
+    sections: opts.sections,
+    fileName: opts.fileName,
+    updatedAt: new Date().toISOString(),
+    source: opts.source ?? 'upload',
+  }
   if (isBrowser()) {
     try { window.localStorage.setItem(MASTER_RESUME_KEY, JSON.stringify(m)) } catch { /* quota/disabled */ }
   }
@@ -54,8 +88,8 @@ export function hasMasterResume(minLen = MASTER_RESUME_MIN): boolean {
 }
 
 // ── Deterministic fit score: master resume vs a job description ───────────────
-// Instant, honest keyword-coverage signal. The LLM assessment (api/resume-tailor)
-// adds the requirement-by-requirement nuance; this gives a fast number + gap list.
+// Instant, honest keyword-coverage signal. The LLM tailoring adds the real
+// requirement-by-requirement nuance; this gives a fast number + gap list.
 
 const STOP = new Set([
   'and', 'or', 'the', 'a', 'an', 'of', 'for', 'in', 'on', 'with', 'to', 'is', 'are', 'be', 'as', 'at', 'by',
@@ -66,7 +100,6 @@ const STOP = new Set([
   'including', 'across', 'using', 'used', 'help', 'build', 'building', 'develop', 'design', 'support',
 ])
 
-// Multi-word tech phrases we want to catch as single keywords before tokenizing.
 const PHRASES = [
   'machine learning', 'deep learning', 'reinforcement learning', 'natural language processing',
   'computer vision', 'data engineering', 'data science', 'data warehouse', 'time series',
@@ -93,7 +126,6 @@ function keywordsOf(text: string): Set<string> {
     const t = w.trim()
     if (t.length > 2 && !STOP.has(t)) found.add(t)
   }
-  // expand synonyms both ways
   for (const t of [...found]) {
     if (SYN[t]) SYN[t].forEach(a => found.add(a))
     for (const [abbr, fulls] of Object.entries(SYN)) if (fulls.includes(t)) found.add(abbr)
@@ -117,9 +149,12 @@ export function scoreResumeAgainstJob(resumeText: string, jd: string): ResumeSco
   const missing: string[] = []
   for (const k of jdKeys) (resumeKeys.has(k) ? matched : missing).push(k)
 
-  const score = Math.round((matched.length / jdKeys.size) * 100)
+  // Cap the "missing" penalty so a long, noisy JD (which has ~200 tokens, most of them
+  // boilerplate) doesn't crush the score into single digits when the candidate genuinely
+  // covers the core skills. Keeps this fast estimate believable next to the honest LLM brief.
+  const cappedMissing = Math.min(missing.length, 15)
+  const score = Math.round((matched.length / Math.max(1, matched.length + cappedMissing)) * 100)
   const level: ResumeScore['level'] = score >= 65 ? 'strong' : score >= 40 ? 'moderate' : 'weak'
-  // Prefer longer, more skill-like tokens in the surfaced lists.
   const rank = (a: string, b: string) => b.length - a.length
   return { score, level, matched: matched.sort(rank).slice(0, 24), missing: missing.sort(rank).slice(0, 24) }
 }
