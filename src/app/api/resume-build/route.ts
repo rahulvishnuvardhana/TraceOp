@@ -57,7 +57,18 @@ Tailoring instructions:
 --- END TAILORING CONTEXT ---`
     : ''
 
-  return `Generate a complete, print-ready HTML resume that reads as if the student laid it out themselves in Word or Google Docs — not as an AI-designed document.${tailoringBlock}
+  return `Generate a complete, print-ready HTML resume that reads as if the student laid it out themselves in Word or Google Docs, not as an AI-designed document.${tailoringBlock}
+
+REQUIRED FORMATTING (follow exactly; override any conflicting guidance below):
+- Font: Times New Roman throughout. Name 16px, section headings 13px, all body and sub-line text 11px. Line height about 1.3.
+- One page, black and white only, ATS-clean (no tables, columns, text boxes, images, icons, or color).
+- Section order: Education, Technical Skills, Professional Experience, Projects, then Leadership or Extra-Curricular Activities. Always include a Leadership or Extra-Curricular section (draw it from the Additional content; if none is present, still add the heading with one placeholder line "[Add a leadership or extra-curricular activity]").
+- Every section uses bullet points. In Professional Experience and Projects, lead each bullet with the achievement.
+- For each independent project, put its GitHub repo or live URL in parentheses right after the project name.
+- Phone: US format without the +1 country code.
+- Do not show GPA or CGPA unless it is explicitly present in the content.
+- Within each section, list entries in reverse chronological order (most recent first). For ongoing or future dates, write "Expected <Month Year>".
+- Do not use em dashes or en dashes anywhere; use commas, colons, periods, or parentheses. Write date ranges as "2022 to 2025".
 
 WORDING — DO NOT REWRITE THE STUDENT'S CONTENT:
 - Reproduce the summary, bullet points, and descriptions EXACTLY as given in the content below. Do not rephrase, embellish, expand, or "improve" the wording.
@@ -106,7 +117,7 @@ HTML Requirements:
 7. Parse "COMPANY | Role | Location | Dates" pattern → div with company+role bolded, dates right-aligned
 8. Lines starting with "- " → convert to <ul><li> list items
 9. Blank lines between entries → visual separation
-10. Font size: name 22-24px, headings 13-14px, body 11-12px
+10. Font sizes (Times New Roman): name 16px, section headings 13px, all body and sub-line text 11px
 11. Line height 1.5, compact but readable
 12. Return ONLY the HTML. Start with <!DOCTYPE html>`
 }

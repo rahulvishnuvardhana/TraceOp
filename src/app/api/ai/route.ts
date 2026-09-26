@@ -69,6 +69,14 @@ export async function POST(request: Request) {
     }
   }
 
+  // Universal writing style for any drafted email/prose (user rule): no em/en dashes.
+  if (body.mode === 'email' || body.mode === 'followup' || body.mode === 'pitch') {
+    prompt = {
+      ...prompt,
+      system: `${prompt.system}\n\nWRITING STYLE: Do not use em dashes or en dashes anywhere; use commas, colons, periods, or parentheses, with proper grammar.`,
+    }
+  }
+
   // Application copilot: enforce the never-fabricate rules and inject verified-profile
   // ground truth so co-op drafts use only real facts and never claim known-gap skills.
   if (body.mode === 'coop' || body.mode === 'coop_pitch' || body.mode === 'coop_resume') {
