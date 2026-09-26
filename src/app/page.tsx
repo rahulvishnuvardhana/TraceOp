@@ -33,7 +33,7 @@ const FEATURES: Feature[] = [
     reverse: true,
   },
   {
-    eyebrow: 'Faculty Radar',
+    eyebrow: 'Faculty',
     title: 'The whole faculty,',
     accent: 'fit-scored',
     body: 'A searchable directory of Northeastern faculty plus live OpenAlex discovery by research area — each match scored to you, with the exact keywords behind the score.',
@@ -43,7 +43,7 @@ const FEATURES: Feature[] = [
       'Track one and it flows into your outreach pipeline',
     ],
     shot: '/shots/faculty.png',
-    alt: 'TraceOp Faculty Radar directory',
+    alt: 'TraceOp Faculty directory',
   },
   {
     eyebrow: 'Co-op Copilot',

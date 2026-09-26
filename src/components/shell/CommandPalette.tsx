@@ -21,10 +21,11 @@ export default function CommandPalette({ open, onClose }: { open: boolean; onClo
     const contacts = state?.contacts ?? []
     const coop = jobs ?? []
     const nav: Cmd[] = [
-      { id: 'nav-dash', group: 'Go to', label: 'Dashboard', hint: '/dashboard', href: '/dashboard' },
+      { id: 'nav-dash', group: 'Go to', label: 'Overview', hint: '/dashboard', href: '/dashboard' },
       { id: 'nav-jobs', group: 'Go to', label: 'Jobs', hint: '/jobs', href: '/jobs' },
-      { id: 'nav-fac', group: 'Go to', label: 'Faculty Radar', hint: '/faculty', href: '/faculty' },
-      { id: 'nav-trk', group: 'Go to', label: 'Tracker', hint: '/professors', href: '/professors' },
+      { id: 'nav-fac', group: 'Go to', label: 'Faculty', hint: '/faculty', href: '/faculty' },
+      { id: 'nav-papers', group: 'Go to', label: 'Papers', hint: '/research', href: '/research' },
+      { id: 'nav-trk', group: 'Go to', label: 'Outreach', hint: '/professors', href: '/professors' },
       { id: 'nav-coop', group: 'Go to', label: 'Co-op', hint: '/coop', href: '/coop' },
     ]
     const actions: Cmd[] = [

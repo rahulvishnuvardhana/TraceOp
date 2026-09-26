@@ -121,8 +121,7 @@ export default function JobFeed() {
   return (
     <div style={{ maxWidth: 1000, margin: '0 auto', padding: '26px 24px 80px' }}>
       <PageHero
-        title="Job"
-        accent="Discovery"
+        title="Jobs"
         subtitle={<>Open roles from public ATS boards, categorized and fit-scored to you.{' '}
           {loading ? 'Loading…' : <span style={{ color: 'var(--accent-bright)' }}>{freshToday} posted today · {filtered.length} shown</span>}
           {feedSource === 'live' && <span style={{ color: 'var(--ink-muted)' }}> · live</span>}</>}

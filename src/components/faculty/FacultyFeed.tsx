@@ -127,7 +127,6 @@ export default function FacultyFeed() {
     <div style={{ maxWidth: 1000, margin: '0 auto', padding: '26px 24px 80px' }}>
       <PageHero
         title="Faculty"
-        accent="Radar"
         subtitle={mode === 'directory'
           ? <>Browse the Northeastern faculty directory, fit-scored to you. {dirLoading ? 'Loading…' : dirEmpty ? <span style={{ color: 'var(--gold)' }}>directory unavailable</span> : <span style={{ color: 'var(--accent-bright)' }}>{filteredDir.length} shown</span>}</>
           : 'Discover NU faculty by research area from OpenAlex — open academic data. No scraping.'}

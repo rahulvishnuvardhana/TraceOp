@@ -78,7 +78,6 @@ export default function CoopBoard() {
       {/* Header */}
       <PageHero
         title="Co-op"
-        accent="Hunt"
         subtitle="Paste a job → get an honest fit assessment, gaps, a pitch, and a tailored resume."
       />
 

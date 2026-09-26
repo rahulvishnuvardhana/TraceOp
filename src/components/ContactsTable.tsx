@@ -453,7 +453,7 @@ export default function ContactsTable({ contacts, onUpdate, onDelete, onAdd, onO
             className="font-semibold"
             style={{ fontFamily: 'var(--font-space-grotesk)', fontSize: '14px', color: 'var(--ink)' }}
           >
-            Outreach Tracker
+            Professors
           </h3>
           {contacts.length > 0 && (
             <span

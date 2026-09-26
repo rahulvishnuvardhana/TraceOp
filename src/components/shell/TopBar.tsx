@@ -10,10 +10,11 @@ import { signOut } from '@/app/(auth)/actions'
 const mono = 'var(--font-ibm-plex-mono)'
 
 const TITLES: Record<string, string> = {
-  '/dashboard': 'Dashboard',
+  '/dashboard': 'Overview',
   '/jobs': 'Jobs',
-  '/faculty': 'Faculty Radar',
-  '/professors': 'Tracker',
+  '/faculty': 'Faculty',
+  '/research': 'Papers',
+  '/professors': 'Outreach',
   '/coop': 'Co-op',
 }
 

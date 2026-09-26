@@ -113,7 +113,7 @@ export default function AnalyticsDashboard() {
       <header style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 16, marginBottom: 18, flexWrap: 'wrap' }}>
         <div style={{ minWidth: 0 }}>
           <h1 style={{ fontFamily: condensed, fontWeight: 800, fontSize: 'clamp(30px, 4.4vw, 46px)', lineHeight: 0.92, letterSpacing: '-0.005em', textTransform: 'uppercase', color: 'var(--ink)', margin: 0 }}>
-            Command <span style={{ color: 'var(--accent-bright)' }}>Center</span>
+            Overview
           </h1>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: 7, fontFamily: mono, fontSize: 12.5, marginTop: 9 }}>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, color: trendColor }}><Icon name={trendIcon} size={14} /> {m.thisWeek} move{m.thisWeek === 1 ? '' : 's'} this week</span>
@@ -158,7 +158,7 @@ export default function AnalyticsDashboard() {
                 <Bar dataKey="count" fill={chart.green} radius={[0, 4, 4, 0]} barSize={18} />
               </BarChart>
             </ResponsiveContainer>
-          ) : <EmptyChart label="No professors yet. Add one from Faculty Radar to start building your outreach pipeline." cta="Find faculty" href="/faculty" />}
+          ) : <EmptyChart label="No professors yet. Add one from Faculty to start building your outreach pipeline." cta="Find faculty" href="/faculty" />}
         </ChartCard>
 
         <ChartCard title="Activity" subtitle="Tracked actions, last 21 days">

@@ -136,7 +136,6 @@ export default function Tracker() {
         {/* === Header === */}
         <PageHero
           title="Outreach"
-          accent="Tracker"
           subtitle="Your RA/TA position-hunt copilot."
           right={(
             <div style={{ display: 'flex', gap: 8 }}>
