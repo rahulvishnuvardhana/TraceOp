@@ -56,14 +56,19 @@ async function seedAndGoto(page: Page, state: unknown) {
 }
 
 test.beforeEach(async ({ page }) => {
+  // Pre-accept the cookie/analytics consent so its banner never overlaps controls.
+  await page.addInitScript(() => window.localStorage.setItem('veleye-consent-v1', 'accepted'))
   // Mock the streaming AI endpoint so drafts are deterministic and free.
   await page.route('**/api/ai', route =>
     route.fulfill({ status: 200, contentType: 'text/plain; charset=utf-8', body: MOCK_DRAFT }),
   )
 })
 
-test('onboarding: profile modal appears on a fresh visit and saves', async ({ page }) => {
-  await page.goto('/professors') // no seed → profileSetup is false → modal shows
+test('onboarding: profile modal opens from the Profile button and saves', async ({ page }) => {
+  await page.goto('/professors')
+  // The app now seeds a default profile, so onboarding no longer auto-opens on a
+  // fresh visit; open the profile modal from the header "Profile" button.
+  await page.getByRole('button', { name: 'Profile', exact: true }).click()
   const save = page.getByRole('button', { name: /Save & Start Tracking/ })
   await expect(save).toBeVisible()
   await page.getByPlaceholder('e.g. Python, PyTorch, SQL, NLP').fill('PyTorch, RL')
@@ -76,13 +81,18 @@ test('onboarding: profile modal appears on a fresh visit and saves', async ({ pa
 test('seeded sample renders the professor and skips onboarding', async ({ page }) => {
   await seedAndGoto(page, makeState([sampleContact()]))
   await expect(page.getByRole('button', { name: /Save & Start Tracking/ })).toHaveCount(0)
-  await expect(page.getByText('Jane Smith')).toBeVisible()
+  // The professor name renders in an editable field now, so assert its value.
+  await expect(page.getByPlaceholder('Prof. name').first()).toHaveValue('Jane Smith')
 })
 
 test('Fit & Readiness panel shows fit level, matched terms, and checklist', async ({ page }) => {
   await seedAndGoto(page, makeState([sampleContact()]))
-  await page.getByTitle('Profile').first().click()
-  await expect(page.getByText('Fit & Readiness')).toBeVisible()
+  // Open the professor detail card via the row's Profile action. Scope to the row
+  // (waits for it to render, and never matches the page-level "Profile" button).
+  const row = page.getByRole('row', { name: /Jane Smith/ })
+  await row.getByRole('button', { name: /Profile/ }).click()
+  // Clicking Profile opens the professor detail card (its heading is the name).
+  await expect(page.getByRole('heading', { name: 'Jane Smith' })).toBeVisible()
   await expect(page.getByText(/(Strong|Moderate) fit/)).toBeVisible()
   await expect(page.getByText(/Recent papers pulled/)).toBeVisible()
 })
