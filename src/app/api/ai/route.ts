@@ -7,6 +7,11 @@ import { COPILOT_RULES, verifiedProfileText, KNOWN_GAPS } from '@/lib/verifiedPr
 import { rateLimit, clientIp } from '@/lib/rateLimit'
 import { getSessionUser } from '@/lib/supabaseServer'
 
+// AI generations (especially the co-op assessment, the largest prompt) can run long.
+// Without this, Vercel kills the function at its short default limit and the client
+// sees a 500. 60s is the Hobby ceiling.
+export const maxDuration = 60
+
 export async function POST(request: Request) {
   // Signed-in users only — the shared server key powers AI for everyone.
   if (!(await getSessionUser())) {
@@ -99,6 +104,7 @@ export async function POST(request: Request) {
     system: prompt.system,
     prompt: prompt.user,
     maxOutputTokens: 1500,
+    onError: ({ error }) => { console.error('[api/ai] generation error:', error) },
   })
 
   // Plain-text stream — the drawer reads the body directly, same as before.
