@@ -148,7 +148,7 @@ export function pipelineFlow(contacts: Contact[]): { nodes: { name: string }[]; 
   return { nodes, links, contacted } as { nodes: { name: string }[]; links: { source: number; target: number; value: number }[] } & { contacted: number }
 }
 
-// ── Command Center model ─────────────────────────────────────
+// ── Overview dashboard model ─────────────────────────────────
 // One unified "activity + status" view over professors AND co-op jobs, so the
 // dashboard can show what you did and where it stands, with follow-ups auto-flagged.
 
@@ -250,7 +250,7 @@ export function triageQueue(items: DashItem[]): DashItem[] {
   return items.filter(i => i.lane === 'action').sort((a, b) => b.urgency - a.urgency)
 }
 
-/** Group items into the three Command Center lanes. */
+/** Group items into the three dashboard lanes. */
 export function groupLanes(items: DashItem[]): Record<DashLane, DashItem[]> {
   return {
     action: items.filter(i => i.lane === 'action'),

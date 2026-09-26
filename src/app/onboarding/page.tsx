@@ -1,6 +1,9 @@
+import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabaseServer'
 import { saveOnboarding } from './actions'
+
+export const metadata: Metadata = { title: 'Set up your profile' }
 
 const mono = 'var(--font-ibm-plex-mono)'
 const grotesk = 'var(--font-space-grotesk)'

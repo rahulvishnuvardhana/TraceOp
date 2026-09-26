@@ -16,7 +16,10 @@ const bigShoulders = Big_Shoulders({ subsets: ['latin'], weight: ['700', '800'],
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://traceop.app'),
-  title: 'TraceOp: Your RA/TA + co-op position-hunt copilot',
+  title: {
+    default: 'TraceOp: Your RA/TA + co-op position-hunt copilot',
+    template: '%s · TraceOp',
+  },
   description: 'TraceOp turns the research-assistant and co-op search into one calm control room: an analytics dashboard that tells you the next move, live fit-scored roles, a searchable Northeastern faculty directory, and honest AI that never fabricates your resume.',
   applicationName: 'TraceOp',
   keywords: ['RA', 'TA', 'co-op', 'Northeastern', 'research assistant', 'job search', 'faculty directory'],

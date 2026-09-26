@@ -109,7 +109,7 @@ export default function AnalyticsDashboard() {
 
   return (
     <div className="fade-in" style={{ maxWidth: 1240, margin: '0 auto', padding: '22px 26px 80px' }}>
-      {/* Command header */}
+      {/* Overview header */}
       <header style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 16, marginBottom: 18, flexWrap: 'wrap' }}>
         <div style={{ minWidth: 0 }}>
           <h1 style={{ fontFamily: condensed, fontWeight: 800, fontSize: 'clamp(30px, 4.4vw, 46px)', lineHeight: 0.92, letterSpacing: '-0.005em', textTransform: 'uppercase', color: 'var(--ink)', margin: 0 }}>
