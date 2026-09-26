@@ -1,9 +1,10 @@
 // Campus classification for NEU faculty, shipped as a code-side map (faculty_directory
 // has no campus column and we can't run DDL from the CLI). Source: the Khoury people
-// directory's per-campus listings (scraped 2026-09-26). Anyone NOT listed at a
-// satellite — including all COE faculty — defaults to Boston, the main campus.
-// Best-effort: a few satellite faculty on later directory pages may be missing and
-// will show under Boston. Multi-campus faculty are supported (they carry every tag).
+// directory's per-campus listings, harvested across ALL pages of every campus filter
+// (scraped 2026-09-26). Anyone NOT listed at a satellite — including all COE faculty —
+// defaults to Boston, the main campus. Only people with a satellite appointment are
+// listed here; genuine Boston+satellite duals carry Boston too (so they show under
+// both). Multi-campus faculty are fully supported (they carry every tag).
 
 export const CAMPUSES = [
   'Boston', 'Seattle', 'Silicon Valley', 'Vancouver', 'Oakland',
@@ -30,13 +31,14 @@ function add(campus: Campus, names: string[]) {
   }
 }
 
-add('Seattle', ['Everaldo Marques de Aguiar Junior', 'Maral Azizi', 'Florin Bidian', 'Tamara Bonaci', 'Mark Bonicillo', 'Divya Chaudhary', 'Bruce Chhay', 'Richard Cobbe', 'Brian Cross', 'Iuri DaSilva', 'Elise Dibble', 'Austin Escalera', 'Chris Geeng', 'Ian Gorton', 'Timothy Greer', 'Yifan Hu'])
-add('Silicon Valley', ['Akram Bayat', 'Pamela Allen', 'Omar Alonso', 'Tehmina Amjad', 'Rasika Bhalerao', 'Tori Bowser', 'Zhuoqun Cheng', 'Kenneth Church', 'Lana Do', 'Maryam Farahmand-Asil', 'John Alexis Guerra Gomez', 'Philip Gust', 'Lama Hamandi', 'Jiaji Huang', 'Eunji Lee', 'Jeongkyu Lee'])
-add('Vancouver', ['Ildar Akhmetov', 'Juancho Buchanan', 'Neda Changizi', 'Dennis Chenard', 'Yvonne Coady', 'Lino Coria Mendoza', 'Bethany Edmunds', 'Timothy Edmunds', 'Elif Emiroglu', 'Richard Hoshino', 'Aaron Hunter', 'Hazra Imran', 'Aanchan Mohan', 'Mahya Payamshad', 'Ryan M. Rad', 'Parsa Rajabi'])
-add('Oakland', ['Akram Bayat', 'Rasika Bhalerao', 'Thea Celestine', 'Maryam Farahmand-Asil', 'Miguel Fuentes-Cabrera', 'John Alexis Guerra Gomez', 'Almudena Konrad', 'Alvaro Monge', 'Lace Padilla', 'David Ayman Shamma', 'Ellen Spertus', 'Jessica Staddon', 'Alexandra To', 'Melanie Tory', 'Susan Wang'])
-add('Arlington', ['Madison Barton', 'Thea Celestine', 'Elizabeth (Beth) Hawthorne', 'Youna Jung', 'Katherine Socha', 'Brinn Strenger', 'Paul Tymann', 'Dan VanBelleghem', 'Huihui Wang'])
-add('Portland', ['Ryan Bockmon', 'Philip Bogden', 'Gary Cantrell', 'Michael Correll', 'Molly Domino', 'Brianna Dym', 'Usama Fayyad', 'Clifton Forlines', 'Sandy Ganzell', 'Michaela Gill', 'Daniel Graziano', 'Lane Harrison', 'Alan Jamieson', 'Lindsay Jamieson', 'Tala Talaei Khoei', 'Ghanahshyam Kshirsagar'])
-add('Miami', ['Thea Celestine', 'Gabriela Gongora-Svartzman', 'Jia Zhu'])
+add('Boston', ['Hari Palani', 'Lace Padilla', 'Thea Celestine'])
+add('Seattle', ['Adrienne Slaughter', 'Alexander Lash', 'Andrew Jelani', 'Arasu Narayan', 'Austin Escalera', 'Austin Jorgensen', 'Brian Cross', 'Bruce Chhay', 'Bruce Maxwell', 'Chris Geeng', 'Divya Chaudhary', 'Elise Dibble', 'Everaldo Marques de Aguiar Junior', 'Florin Bidian', 'Geoffrey Phipps', 'Greg Valcourt', 'Hyonho Lee', 'Ian Gorton', 'Iuri DaSilva', 'Maral Azizi', 'Mark Bonicillo', 'Megan Winter', 'Niharika Singh', 'Oscar Veliz', 'Richard Cobbe', 'Rushil Khurana', 'Sarita Singh', 'Shanu Sushmita', 'Steve Shafer', 'Tamara Bonaci', 'Therapon (Theo) Skoteiniotis', 'Timothy Greer', 'Tony Mullen', 'Vishal Rajpal', 'Yifan Hu', 'Zhifeng Sun'])
+add('Silicon Valley', ['Aditya Mishra', 'Aida Sharif Rohani', 'Akram Bayat', 'Alvaro Monge', 'Brandon Watanabe', 'Eunji Lee', 'Ilmi Yoon', 'Jeongkyu Lee', 'Jiaji Huang', 'John Alexis Guerra Gomez', 'Karl Ni', 'Kenneth Church', 'Lama Hamandi', 'Lana Do', 'Lothar Narins', 'Mark Miller', 'Maryam Farahmand-Asil', 'Mina Park', 'Mohammad Toutiaee', 'Nadim Saad', 'Omar Alonso', 'Pamela Allen', 'Philip Gust', 'Prasad Saripalli', 'Rached Zantout', 'Rasika Bhalerao', 'Sherdil Niyaz', 'Shivakumar Mathapathi', 'Smruthi Mukund', 'Tehmina Amjad', 'Tori Bowser', 'Vikrant Nanda', 'Zhuoqun Cheng'])
+add('Vancouver', ['Aanchan Mohan', 'Aaron Hunter', 'Amy Smith', 'Bethany Edmunds', 'Dennis Chenard', 'Elif Emiroglu', 'Hazra Imran', 'Ildar Akhmetov', 'Jack Thomas', 'Juancho Buchanan', 'Lino Coria Mendoza', 'Logan Schmidt', 'Mahya Payamshad', 'Maryam Tanha', 'Neda Changizi', 'Parsa Rajabi', 'Richard Hoshino', 'Ryan M. Rad', 'Saeed Yazdanian', 'Timothy Edmunds', 'Yvonne Coady'])
+add('Oakland', ['Akram Bayat', 'Alexandra To', 'Almudena Konrad', 'Alvaro Monge', 'David Ayman Shamma', 'Ellen Spertus', 'Jessica Staddon', 'John Alexis Guerra Gomez', 'Lace Padilla', 'Maryam Farahmand-Asil', 'Melanie Tory', 'Miguel Fuentes-Cabrera', 'Rasika Bhalerao', 'Susan Wang', 'Thea Celestine'])
+add('Arlington', ['Brinn Strenger', 'Dan VanBelleghem', 'Elizabeth (Beth) Hawthorne', 'Huihui Wang', 'Katherine Socha', 'Madison Barton', 'Paul Tymann', 'Thea Celestine', 'Youna Jung'])
+add('Portland', ['Alan Jamieson', 'Brianna Dym', 'Caley Presby', 'Clifton Forlines', 'Daniel Graziano', 'Gary Cantrell', 'Ghanahshyam Kshirsagar', 'Hari Palani', 'James (Jim) Sheldon', 'Jonathan Mwaura', 'Lane Harrison', 'Lindsay Jamieson', 'Mahsan Nourani', 'Manish Sharma', 'Marcus Sherman', 'Michael Correll', 'Michaela Gill', 'Molly Domino', 'Philip Bogden', 'Philip Mathieu', 'Prashant Mittal', 'Raimond Winslow', 'Ryan Bockmon', 'Samantha LeBlanc', 'Sandy Ganzell', 'Scott Valcourt', 'Shira Michel', 'Tala Talaei Khoei', 'Usama Fayyad', 'Wes Viles'])
+add('Miami', ['Gabriela Gongora-Svartzman', 'Jia Zhu', 'Thea Celestine'])
 add('London', ['Andreia Sofia Teixeira'])
 add('New York City', ['Jeongkyu Lee'])
 
