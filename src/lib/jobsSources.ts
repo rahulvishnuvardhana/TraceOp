@@ -19,6 +19,11 @@ export const SEED_BOARDS: Company[] = [
   { source: 'ashby', slug: 'notion', label: 'Notion' },
   { source: 'ashby', slug: 'linear', label: 'Linear' },
   { source: 'lever', slug: 'palantir', label: 'Palantir' },
+  // Workday tenants (POST cxs API). slug = tenant; host + site are required.
+  { source: 'workday', slug: 'micron', label: 'Micron', host: 'micron.wd1.myworkdayjobs.com', site: 'External' },
+  { source: 'workday', slug: 'globalfoundries', label: 'GlobalFoundries', host: 'globalfoundries.wd1.myworkdayjobs.com', site: 'External' },
+  { source: 'workday', slug: 'copart', label: 'Copart', host: 'copart.wd12.myworkdayjobs.com', site: 'copart' },
+  { source: 'workday', slug: 'northwesternmutual', label: 'Northwestern Mutual', host: 'northwesternmutual.wd5.myworkdayjobs.com', site: 'corporate-careers' },
 ]
 
 export function stripHtml(html: string): string {
@@ -44,7 +49,45 @@ export function endpointFor(c: Company): string {
     case 'greenhouse': return `https://boards-api.greenhouse.io/v1/boards/${c.slug}/jobs?content=true`
     case 'lever':      return `https://api.lever.co/v0/postings/${c.slug}?mode=json`
     case 'ashby':      return `https://api.ashbyhq.com/posting-api/job-board/${c.slug}?includeCompensation=false`
+    case 'workday':    return `https://${c.host}/wday/cxs/${c.slug}/${c.site}/jobs`
   }
+}
+
+// Workday's "postedOn" is a relative string ("Posted Today", "Posted 5 Days Ago",
+// "Posted 30+ Days Ago"). Convert to an approximate ISO date for the freshness filter.
+export function parseWorkdayPostedOn(s: string): string {
+  const t = (s || '').toLowerCase()
+  const now = Date.now()
+  if (t.includes('today')) return new Date(now).toISOString()
+  if (t.includes('yesterday')) return new Date(now - 864e5).toISOString()
+  const days = t.match(/(\d+)\+?\s*days?\s*ago/)
+  if (days) return new Date(now - Number(days[1]) * 864e5).toISOString()
+  const months = t.match(/(\d+)\+?\s*months?\s*ago/)
+  if (months) return new Date(now - Number(months[1]) * 30 * 864e5).toISOString()
+  return ''
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function normalizeWorkday(json: any, c: Company): Job[] {
+  const list = Array.isArray(json?.jobPostings) ? json.jobPostings : []
+  const base = `https://${c.host}`
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return list.map((j: any) => {
+    const path = String(j.externalPath ?? '')
+    const req = (Array.isArray(j.bulletFields) && j.bulletFields[0]) ? String(j.bulletFields[0]) : path
+    const loc = String(j.locationsText ?? '').trim()
+    return {
+      id: `wd-${c.slug}-${req}`,
+      title: String(j.title ?? '').trim(),
+      company: c.label || c.slug,
+      location: loc,
+      url: path ? `${base}/${c.site}${path}` : '',
+      postedAt: parseWorkdayPostedOn(String(j.postedOn ?? '')),
+      remote: /remote/i.test(loc),
+      description: '', // Workday's list view has no description; per-job detail fetch is too costly for the cron
+      source: 'workday' as JobSource,
+    }
+  })
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -101,11 +144,33 @@ export function normalizeAshby(json: any, c: Company): Job[] {
 export function normalize(json: unknown, c: Company): Job[] {
   if (c.source === 'greenhouse') return normalizeGreenhouse(json, c)
   if (c.source === 'lever') return normalizeLever(json, c)
+  if (c.source === 'workday') return normalizeWorkday(json, c)
   return normalizeAshby(json, c)
+}
+
+// Workday needs a POST with a JSON body and offset pagination (unlike the GET boards).
+// Pull the first two pages (up to 40 recent roles) per tenant to stay bounded.
+async function fetchWorkday(c: Company, signal?: AbortSignal): Promise<Job[]> {
+  if (!c.host || !c.site) return []
+  const url = endpointFor(c)
+  const out: Job[] = []
+  for (let page = 0; page < 2; page++) {
+    const res = await fetch(url, {
+      method: 'POST', signal,
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'User-Agent': 'TraceOp/1.0 (personal job search)' },
+      body: JSON.stringify({ appliedFacets: {}, limit: 20, offset: page * 20, searchText: '' }),
+    })
+    if (!res.ok) break
+    const batch = normalizeWorkday(await res.json(), c)
+    out.push(...batch)
+    if (batch.length < 20) break
+  }
+  return out.filter(j => j.title && j.url)
 }
 
 async function fetchOne(c: Company, signal?: AbortSignal): Promise<Job[]> {
   try {
+    if (c.source === 'workday') return await fetchWorkday(c, signal)
     const res = await fetch(endpointFor(c), { signal, headers: { Accept: 'application/json', 'User-Agent': 'TraceOp/1.0 (personal job search)' } })
     if (!res.ok) return []
     return normalize(await res.json(), c).filter(j => j.title && j.url)

@@ -6,6 +6,7 @@ import { useTrackerState } from '@/lib/storage'
 import { useCoopState } from '@/lib/coopStorage'
 import { computeFitScore, type FitLevel } from '@/lib/fitScore'
 import { COMPANY_TIERS } from '@/lib/companyTier'
+import { parseEligibility, type Eligibility, type EligibilityTone } from '@/lib/eligibility'
 import type { Contact, JobPosting, JobSource, UserProfile } from '@/lib/types'
 import { Card, Button, SectionTitle, PageHero } from '@/components/ui'
 
@@ -15,6 +16,12 @@ const FIT_CFG: Record<FitLevel, { label: string; color: string }> = {
   moderate: { label: 'Moderate', color: '#FBBF24' },
   weak: { label: 'Weak', color: '#F87171' },
   unknown: { label: '—', color: 'var(--ink-muted)' },
+}
+const ELIG_TONE: Record<EligibilityTone, { fg: string; bg: string; bd: string }> = {
+  block: { fg: 'var(--danger)', bg: 'color-mix(in srgb, var(--danger) 12%, transparent)', bd: 'color-mix(in srgb, var(--danger) 35%, transparent)' },
+  warn: { fg: 'var(--gold)', bg: 'color-mix(in srgb, var(--gold) 12%, transparent)', bd: 'color-mix(in srgb, var(--gold) 35%, transparent)' },
+  good: { fg: 'var(--accent-bright)', bg: 'var(--accent-soft)', bd: 'var(--line-strong)' },
+  info: { fg: 'var(--ink-soft)', bg: 'var(--surface-alt)', bd: 'var(--line)' },
 }
 const fallbackProfile: UserProfile = {
   name: '', apiKey: '', program: '', skills: '', researchInterests: '',
@@ -68,6 +75,8 @@ export default function JobFeed() {
   const [remoteOnly, setRemoteOnly] = useState(false)
   const [cat, setCat] = useState<string>('')
   const [tier, setTier] = useState<string>('')
+  const [hideAuthRisk, setHideAuthRisk] = useState(false)
+  const [sortBy, setSortBy] = useState<'posted' | 'added'>('posted')
   const [savedUrls, setSavedUrls] = useState<Set<string>>(new Set())
   const [newSlug, setNewSlug] = useState('')
   const [newSource, setNewSource] = useState<JobSource>('greenhouse')
@@ -95,20 +104,33 @@ export default function JobFeed() {
     return [...m.entries()].sort((a, b) => b[1] - a[1])
   }, [posts])
 
+  // Work-authorization signals parsed from each JD (honest keyword detection).
+  const eligById = useMemo(() => {
+    const m = new Map<string, Eligibility>()
+    for (const j of posts) m.set(j.id, parseEligibility(j.description))
+    return m
+  }, [posts])
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
     const cutoff = freshness === 'any' ? 0 : Date.now() - Number(freshness) * 864e5
-    return posts.filter(j => {
+    const list = posts.filter(j => {
       if (q && !(`${j.title} ${j.company}`.toLowerCase().includes(q))) return false
       if (remoteOnly && !j.remote) return false
       if (cat && j.roleCategory !== cat) return false
       if (tier && j.companyTier !== tier) return false
       if (cutoff && (!j.postedAt || new Date(j.postedAt).getTime() < cutoff)) return false
+      if (hideAuthRisk && eligById.get(j.id)?.authRisk) return false
       return true
     })
-  }, [posts, query, freshness, remoteOnly, cat, tier])
+    const key = sortBy === 'added'
+      ? (j: JobPosting) => j.firstSeenAt || j.postedAt || ''
+      : (j: JobPosting) => j.postedAt || ''
+    return [...list].sort((a, b) => key(b).localeCompare(key(a)))
+  }, [posts, query, freshness, remoteOnly, cat, tier, hideAuthRisk, sortBy, eligById])
 
   const freshToday = useMemo(() => posts.filter(j => j.postedAt && Date.now() - new Date(j.postedAt).getTime() < 864e5).length, [posts])
+  const addedWeek = useMemo(() => posts.filter(j => j.firstSeenAt && Date.now() - new Date(j.firstSeenAt).getTime() < 7 * 864e5).length, [posts])
 
   function save(job: JobPosting) {
     addJob({
@@ -123,7 +145,7 @@ export default function JobFeed() {
       <PageHero
         title="Jobs"
         subtitle={<>Open roles from public ATS boards, categorized and fit-scored to you.{' '}
-          {loading ? 'Loading…' : <span style={{ color: 'var(--accent-bright)' }}>{freshToday} posted today · {filtered.length} shown</span>}
+          {loading ? 'Loading…' : <span style={{ color: 'var(--accent-bright)' }}>{addedWeek} added this week · {freshToday} posted today · {filtered.length} shown</span>}
           {feedSource === 'live' && <span style={{ color: 'var(--ink-muted)' }}> · live</span>}</>}
       >
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -150,6 +172,13 @@ export default function JobFeed() {
           <option value="">All roles</option>
           {catCounts.map(([c, n]) => <option key={c} value={c}>{c} ({n})</option>)}
         </select>
+        <select value={sortBy} onChange={e => setSortBy(e.target.value as 'posted' | 'added')} style={selectStyle} aria-label="Sort roles">
+          <option value="posted">Newest posted</option>
+          <option value="added">Newly added</option>
+        </select>
+        <button onClick={() => setHideAuthRisk(v => !v)} style={{ ...selectStyle, cursor: 'pointer', color: hideAuthRisk ? 'var(--accent-bright)' : 'var(--ink-soft)', borderColor: hideAuthRisk ? 'var(--accent)' : 'var(--line)' }} title="Hide roles that require US citizenship or a clearance, or that state no visa sponsorship">
+          {hideAuthRisk ? '✓ ' : ''}Sponsor-friendly
+        </button>
       </div>
 
       {/* Tracked companies (ingestion sources) */}
@@ -195,6 +224,10 @@ export default function JobFeed() {
                   <span style={{ fontFamily: 'var(--font-space-grotesk)', fontSize: 15, fontWeight: 600, color: 'var(--ink)' }}>{job.title}</span>
                   <span style={{ padding: '1px 8px', borderRadius: 999, background: 'var(--surface-alt)', border: '1px solid var(--line)', color: 'var(--ink-soft)', fontFamily: mono, fontSize: 10 }}>{job.roleCategory}</span>
                   <span style={{ padding: '1px 8px', borderRadius: 999, background: 'var(--surface-alt)', border: '1px solid var(--line)', color: 'var(--ink-soft)', fontFamily: mono, fontSize: 10 }}>{job.companyTier}</span>
+                  {(eligById.get(job.id)?.badges ?? []).map(b => {
+                    const tc = ELIG_TONE[b.tone]
+                    return <span key={b.label} style={{ padding: '1px 8px', borderRadius: 999, background: tc.bg, border: `1px solid ${tc.bd}`, color: tc.fg, fontFamily: mono, fontSize: 10 }}>{b.label}</span>
+                  })}
                 </div>
                 <div style={{ fontFamily: mono, fontSize: 12, color: 'var(--ink-soft)', marginTop: 3 }}>
                   {job.company}{job.location ? ` · ${job.location}` : ''}{job.remote ? ' · Remote' : ''} · <span style={{ color: closed ? 'var(--danger)' : 'var(--ink-muted)' }}>{closed ? 'closed' : postedAgo(job.postedAt)}</span>

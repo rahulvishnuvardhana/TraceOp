@@ -119,12 +119,14 @@ export interface CoopJob {
 }
 
 // ── Discovery feed (public ATS boards only — no scraping) ────
-export type JobSource = 'greenhouse' | 'lever' | 'ashby'
+export type JobSource = 'greenhouse' | 'lever' | 'ashby' | 'workday'
 
 export interface Company {
   source: JobSource
   slug: string
   label?: string
+  host?: string   // Workday only: e.g. "micron.wd1.myworkdayjobs.com"
+  site?: string   // Workday only: career-site path segment, e.g. "External"
 }
 
 export interface Job {
