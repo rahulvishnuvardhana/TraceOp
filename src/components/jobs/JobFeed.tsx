@@ -7,6 +7,7 @@ import { useCoopState } from '@/lib/coopStorage'
 import { computeFitScore, type FitLevel } from '@/lib/fitScore'
 import { COMPANY_TIERS } from '@/lib/companyTier'
 import { parseEligibility, type Eligibility, type EligibilityTone } from '@/lib/eligibility'
+import { classifyLevel } from '@/lib/jobLevel'
 import type { Contact, JobPosting, JobSource, UserProfile } from '@/lib/types'
 import { Card, Button, SectionTitle, PageHero } from '@/components/ui'
 
@@ -74,6 +75,7 @@ export default function JobFeed() {
   const [freshness, setFreshness] = useState<Freshness>('any')
   const [remoteOnly, setRemoteOnly] = useState(false)
   const [cat, setCat] = useState<string>('')
+  const [level, setLevel] = useState<string>('')
   const [tier, setTier] = useState<string>('')
   const [hideAuthRisk, setHideAuthRisk] = useState(false)
   const [sortBy, setSortBy] = useState<'posted' | 'added'>('posted')
@@ -104,6 +106,18 @@ export default function JobFeed() {
     return [...m.entries()].sort((a, b) => b[1] - a[1])
   }, [posts])
 
+  // Seniority level per role (title-derived), with counts for the Level dropdown.
+  const levelById = useMemo(() => {
+    const m = new Map<string, string>()
+    for (const j of posts) m.set(j.id, classifyLevel(j.title))
+    return m
+  }, [posts])
+  const levelCounts = useMemo(() => {
+    const m = new Map<string, number>()
+    for (const j of posts) { const l = levelById.get(j.id) ?? 'Other'; m.set(l, (m.get(l) ?? 0) + 1) }
+    return [...m.entries()].sort((a, b) => b[1] - a[1])
+  }, [posts, levelById])
+
   // Work-authorization signals parsed from each JD (honest keyword detection).
   const eligById = useMemo(() => {
     const m = new Map<string, Eligibility>()
@@ -118,6 +132,7 @@ export default function JobFeed() {
       if (q && !(`${j.title} ${j.company}`.toLowerCase().includes(q))) return false
       if (remoteOnly && !j.remote) return false
       if (cat && j.roleCategory !== cat) return false
+      if (level && (levelById.get(j.id) ?? 'Other') !== level) return false
       if (tier && j.companyTier !== tier) return false
       if (cutoff && (!j.postedAt || new Date(j.postedAt).getTime() < cutoff)) return false
       if (hideAuthRisk && eligById.get(j.id)?.authRisk) return false
@@ -127,7 +142,7 @@ export default function JobFeed() {
       ? (j: JobPosting) => j.firstSeenAt || j.postedAt || ''
       : (j: JobPosting) => j.postedAt || ''
     return [...list].sort((a, b) => key(b).localeCompare(key(a)))
-  }, [posts, query, freshness, remoteOnly, cat, tier, hideAuthRisk, sortBy, eligById])
+  }, [posts, query, freshness, remoteOnly, cat, level, tier, hideAuthRisk, sortBy, eligById, levelById])
 
   const freshToday = useMemo(() => posts.filter(j => j.postedAt && Date.now() - new Date(j.postedAt).getTime() < 864e5).length, [posts])
   const addedWeek = useMemo(() => posts.filter(j => j.firstSeenAt && Date.now() - new Date(j.firstSeenAt).getTime() < 7 * 864e5).length, [posts])
@@ -171,6 +186,10 @@ export default function JobFeed() {
         <select value={cat} onChange={e => setCat(e.target.value)} style={selectStyle} aria-label="Filter by role">
           <option value="">All roles</option>
           {catCounts.map(([c, n]) => <option key={c} value={c}>{c} ({n})</option>)}
+        </select>
+        <select value={level} onChange={e => setLevel(e.target.value)} style={selectStyle} aria-label="Filter by level">
+          <option value="">All levels</option>
+          {levelCounts.map(([l, n]) => <option key={l} value={l}>{l} ({n})</option>)}
         </select>
         <select value={sortBy} onChange={e => setSortBy(e.target.value as 'posted' | 'added')} style={selectStyle} aria-label="Sort roles">
           <option value="posted">Newest posted</option>
