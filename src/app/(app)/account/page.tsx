@@ -1,6 +1,10 @@
+import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabaseServer'
 import DeleteAccount from '@/components/account/DeleteAccount'
+import MemoryManager from '@/components/account/MemoryManager'
+
+export const metadata: Metadata = { title: 'Account' }
 
 const mono = 'var(--font-ibm-plex-mono)'
 const grotesk = 'var(--font-space-grotesk)'
@@ -35,6 +39,10 @@ export default async function AccountPage() {
             <a href="/onboarding?edit=1" style={{ fontFamily: mono, fontSize: 10, color: 'var(--accent-bright)', textDecoration: 'none' }}>edit</a>
           </div>
         </label>
+      </div>
+
+      <div style={{ marginBottom: 20 }}>
+        <MemoryManager />
       </div>
 
       <DeleteAccount />

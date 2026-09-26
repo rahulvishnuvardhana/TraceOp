@@ -12,6 +12,7 @@ export interface PromptInput {
   question?: string    // user's question, for ask mode
   job?: CoopJob        // co-op job posting, for coop* modes
   profile: UserProfile
+  memory?: string      // client-assembled personal-memory block (see lib/memory.ts)
 }
 
 export function buildPrompt(input: PromptInput): { system: string; user: string } {

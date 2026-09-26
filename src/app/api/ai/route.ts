@@ -78,6 +78,14 @@ export async function POST(request: Request) {
     }
   }
 
+  // Personal memory: a compact, relevance-ranked block the client assembles from the
+  // user's own profile + history (lib/memory.ts). Grounds every mode in who this user
+  // actually is. Best-effort and optional — older clients simply omit it.
+  const memory = typeof body.memory === 'string' ? body.memory.trim().slice(0, 2500) : ''
+  if (memory) {
+    prompt = { ...prompt, system: `${prompt.system}\n\n${memory}` }
+  }
+
   const result = streamText({
     model: google(AI_MODEL),
     system: prompt.system,

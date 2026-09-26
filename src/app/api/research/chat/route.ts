@@ -25,11 +25,12 @@ export async function POST(request: Request) {
 
   if (!process.env.GOOGLE_GENERATIVE_AI_API_KEY) return err('AI is not configured on the server yet.', 503)
 
-  let body: { context?: string; title?: string; messages?: { role: 'user' | 'assistant'; content: string }[] }
+  let body: { context?: string; title?: string; memory?: string; messages?: { role: 'user' | 'assistant'; content: string }[] }
   try { body = await request.json() } catch { return err('Invalid JSON body', 400) }
 
   const context = (body.context ?? '').trim()
   const messages = Array.isArray(body.messages) ? body.messages : []
+  const memory = typeof body.memory === 'string' ? body.memory.trim().slice(0, 2000) : ''
   if (!context) return err('No paper context to ground the answer.', 422)
   if (!messages.length) return err('Ask a question.', 400)
 
@@ -41,7 +42,7 @@ export async function POST(request: Request) {
 
   const result = streamText({
     model: google(AI_MODEL),
-    system: `${SYSTEM}\n\nPAPER: ${(body.title ?? '').slice(0, 300)}\n\nPAPER TEXT:\n"""${context.slice(0, 18000)}"""`,
+    system: `${SYSTEM}\n\nPAPER: ${(body.title ?? '').slice(0, 300)}\n\nPAPER TEXT:\n"""${context.slice(0, 18000)}"""${memory ? `\n\n${memory}\n(Use the student's background only to pitch explanations at the right level and connect ideas to their work — the PAPER remains the single source of truth for every factual claim.)` : ''}`,
     messages: convo,
     maxOutputTokens: 1200,
   })

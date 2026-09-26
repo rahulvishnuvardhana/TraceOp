@@ -5,6 +5,7 @@ import { useTrackerState } from '@/lib/storage'
 import { PageHero, Card } from '@/components/ui'
 import { Icon } from '@/components/Icon'
 import { PAPERS_KEY, type ResearchBrief, type SavedPaper } from '@/lib/researchBrief'
+import { loadUserMemoryBlock } from '@/lib/memory'
 import type { Contact } from '@/lib/types'
 
 const mono = 'var(--font-ibm-plex-mono)'
@@ -127,7 +128,7 @@ function ChatPanel({ context, title }: { context?: string; title: string }) {
     try {
       const res = await fetch('/api/research/chat', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ context, title, messages: next }),
+        body: JSON.stringify({ context, title, messages: next, memory: loadUserMemoryBlock(`${question} ${title}`) }),
       })
       if (!res.ok || !res.body) {
         const j = await res.json().catch(() => ({}))

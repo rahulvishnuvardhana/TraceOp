@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react'
 import type { CoopJob, UserProfile } from '@/lib/types'
 import { formatOutput } from '@/lib/formatOutput'
+import { loadUserMemoryBlock } from '@/lib/memory'
 import { outlookWebComposeUrl, mailtoUrl } from '@/lib/outlook'
 
 export type CoopMode = 'coop' | 'coop_pitch' | 'coop_resume'
@@ -59,7 +60,7 @@ export default function CoopDrawer({ isOpen, job, profile, initialMode, onClose,
       const res = await fetch('/api/ai', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mode, job, profile }),
+        body: JSON.stringify({ mode, job, profile, memory: loadUserMemoryBlock(`${job?.title ?? ''} ${job?.company ?? ''} ${job?.requiredSkills ?? ''} ${mode}`) }),
         signal: controller.signal,
       })
       if (!res.ok) {

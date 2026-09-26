@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import type { Contact, Paper, Grant, UserProfile } from '@/lib/types'
 import { findOverlaps } from '@/lib/overlap'
+import { loadUserMemoryBlock } from '@/lib/memory'
 import FitReadiness from './FitReadiness'
 
 interface Props {
@@ -319,7 +320,7 @@ export default function ProfessorCard({ contact: c, onClose, onUpdate, profile, 
       const res = await fetch('/api/ai', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mode: 'pitch', contact: c, profile }),
+        body: JSON.stringify({ mode: 'pitch', contact: c, profile, memory: loadUserMemoryBlock(`${c.area} ${c.dept} ${c.name} pitch`) }),
       })
       if (!res.ok) {
         const json = await res.json().catch(() => ({}))

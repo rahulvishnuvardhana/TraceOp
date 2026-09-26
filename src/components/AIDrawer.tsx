@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react'
 import type { AIMode, AIContext, UserProfile } from '@/lib/types'
 import { appendLog } from '@/lib/log'
+import { loadUserMemoryBlock } from '@/lib/memory'
 import { defaultSubject, outlookWebComposeUrl, mailtoUrl } from '@/lib/outlook'
 
 const TABS: { mode: AIMode; label: string; needsContact: boolean }[] = [
@@ -93,6 +94,9 @@ export default function AIDrawer({ isOpen, onClose, aiContext, profile, onSaveNo
     setIsStreaming(true)
 
     try {
+      const c = aiContext?.contact
+      const memQuery = [c?.area, c?.dept, c?.name, activeMode === 'ask' ? question : '', activeMode === 'followup' ? replyText : '', aiContext?.taskText, activeMode]
+        .filter(Boolean).join(' ')
       const body = {
         mode: activeMode,
         contact: aiContext?.contact,
@@ -101,6 +105,7 @@ export default function AIDrawer({ isOpen, onClose, aiContext, profile, onSaveNo
         replyText: activeMode === 'followup' ? replyText : undefined,
         question: activeMode === 'ask' ? question : undefined,
         profile,
+        memory: loadUserMemoryBlock(memQuery),
       }
 
       const res = await fetch('/api/ai', {
