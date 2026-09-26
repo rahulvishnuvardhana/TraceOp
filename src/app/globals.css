@@ -234,6 +234,11 @@ html { scroll-behavior: smooth; }
 @keyframes draw-line { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 .motion-cut { transform-origin: left center; }
 
+/* Landing nav: hide section links on small screens (logo + Open app remain). */
+@media (max-width: 640px) {
+  .landing-nav-links { display: none !important; }
+}
+
 /* Respect the user's reduced-motion preference everywhere (belt + suspenders:
    Framer Motion also honors this via useReducedMotion). */
 @media (prefers-reduced-motion: reduce) {

@@ -43,7 +43,7 @@ export default function FeatureSection({ eyebrow, title, accent, body, bullets, 
           <ul style={{ listStyle: 'none', padding: 0, margin: '18px 0 0', display: 'flex', flexDirection: 'column', gap: 9 }}>
             {bullets.map((b, i) => (
               <li key={i} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', fontFamily: mono, fontSize: 13, color: 'var(--ink)' }}>
-                <span style={{ color: 'var(--accent)', marginTop: 1 }}>▹</span> {b}
+                <span style={{ color: 'var(--accent)', marginTop: 2, display: 'inline-flex', flexShrink: 0 }}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg></span> {b}
               </li>
             ))}
           </ul>

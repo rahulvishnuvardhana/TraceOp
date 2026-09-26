@@ -115,6 +115,24 @@ export function describeEvent(entry: LogEntry): string {
 export function getEventIcon(type: LogEventType) { return EVENT_ICONS[type] ?? '·' }
 export function getEventColor(type: LogEventType) { return EVENT_COLORS[type] ?? 'var(--ink-soft)' }
 
+/** Drawn-icon name (see components/Icon) for an event type — replaces the glyphs above in views that use the SVG icon system. */
+const EVENT_ICON_NAMES: Record<LogEventType, string> = {
+  task_done: 'check',
+  task_undone: 'circle',
+  contact_added: 'user-plus',
+  contact_deleted: 'user-minus',
+  contact_status_changed: 'arrow-right',
+  note_saved: 'pencil',
+  ai_generated: 'sparkle',
+  profile_saved: 'user',
+  tracker_reset: 'refresh',
+  session_start: 'play',
+  contact_merged: 'merge',
+  coop_added: 'briefcase',
+  coop_status_changed: 'arrow-right',
+}
+export function getEventIconName(type: LogEventType): string { return EVENT_ICON_NAMES[type] ?? 'circle' }
+
 function truncate(s: string, len: number) {
   return s.length > len ? s.slice(0, len) + '…' : s
 }

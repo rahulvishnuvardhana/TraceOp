@@ -60,7 +60,7 @@ export function TrustSection() {
             <Reveal key={c.t} delay={i * 0.07}>
               <div style={{ height: '100%', background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 16, padding: '22px 22px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
-                  <span style={{ color: 'var(--accent)', fontFamily: mono, fontSize: 15 }}>✓</span>
+                  <span style={{ color: 'var(--accent)', display: 'inline-flex', flexShrink: 0 }}><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg></span>
                   <span style={{ fontFamily: 'var(--font-space-grotesk)', fontWeight: 700, fontSize: 15.5, color: 'var(--ink)' }}>{c.t}</span>
                 </div>
                 <p style={{ fontFamily: mono, fontSize: 13, lineHeight: 1.65, color: 'var(--ink-soft)', margin: '11px 0 0' }}>{c.b}</p>

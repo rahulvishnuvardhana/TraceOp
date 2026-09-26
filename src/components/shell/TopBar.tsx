@@ -68,7 +68,7 @@ export default function TopBar({ onOpenPalette, onOpenNav, showMenu }: { onOpenP
         aria-label="Open command palette"
         style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: showMenu ? 0 : 220, padding: showMenu ? 0 : '7px 10px 7px 12px', width: showMenu ? 36 : undefined, height: showMenu ? 36 : undefined, justifyContent: showMenu ? 'center' : undefined, borderRadius: 9, background: 'var(--surface-alt)', border: '1px solid var(--line)', color: 'var(--ink-muted)', cursor: 'pointer', flexShrink: 0 }}
       >
-        <span style={{ fontSize: 13 }}>⌕</span>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M21 21l-4.3-4.3" /></svg>
         {!showMenu && <span style={{ fontFamily: 'var(--font-inter)', fontSize: 13, flex: 1, textAlign: 'left' }}>Search or jump to…</span>}
         {!showMenu && <span style={{ fontFamily: mono, fontSize: 10, border: '1px solid var(--line-strong)', borderRadius: 5, padding: '2px 6px', color: 'var(--ink-soft)' }}>⌘K</span>}
       </button>
