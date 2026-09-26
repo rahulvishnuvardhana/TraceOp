@@ -47,14 +47,24 @@ export async function upsertFaculty(entries: FacultyDirectoryEntry[]): Promise<{
 
 export interface FacultyQuery { college?: string; dept?: string; q?: string; limit?: number }
 
-/** Read the directory, alphabetical by name. */
+/** Read the directory, alphabetical by name. Paginates past PostgREST's 1000-row
+ *  cap so the full multi-college directory (2600+ faculty) loads. */
 export async function queryFaculty(q: FacultyQuery = {}): Promise<FacultyDirectoryEntry[]> {
   const sb = getServiceSupabase()
-  let sel = sb.from('faculty_directory').select('*').order('name', { ascending: true }).limit(q.limit ?? 1500)
-  if (q.college && q.college !== 'any') sel = sel.eq('college', q.college)
-  if (q.dept) sel = sel.ilike('dept', `%${q.dept}%`)
-  if (q.q) sel = sel.or(`name.ilike.%${q.q}%,dept.ilike.%${q.q}%,title.ilike.%${q.q}%`)
-  const { data, error } = await sel
-  if (error) throw new Error(error.message)
-  return (data ?? []).map(rowToEntry)
+  const cap = q.limit ?? 4000
+  const pageSize = 1000
+  const out: FacultyDirectoryEntry[] = []
+  for (let from = 0; from < cap; from += pageSize) {
+    let sel = sb.from('faculty_directory').select('*').order('name', { ascending: true })
+      .range(from, Math.min(from + pageSize, cap) - 1)
+    if (q.college && q.college !== 'any') sel = sel.eq('college', q.college)
+    if (q.dept) sel = sel.ilike('dept', `%${q.dept}%`)
+    if (q.q) sel = sel.or(`name.ilike.%${q.q}%,dept.ilike.%${q.q}%,title.ilike.%${q.q}%`)
+    const { data, error } = await sel
+    if (error) throw new Error(error.message)
+    const rows = data ?? []
+    out.push(...rows.map(rowToEntry))
+    if (rows.length < pageSize) break
+  }
+  return out
 }

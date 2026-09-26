@@ -13,7 +13,7 @@ export async function POST(request: Request) {
 
   if (!isFacultyDbConfigured()) return Response.json({ faculty: [], source: 'none' })
   try {
-    const faculty = await queryFaculty({ college: body.college, dept: body.dept, q: body.q, limit: body.limit ?? 1500 })
+    const faculty = await queryFaculty({ college: body.college, dept: body.dept, q: body.q, limit: body.limit ?? 4000 })
     return Response.json({ faculty, source: 'db' })
   } catch {
     return Response.json({ faculty: [], source: 'none' })
