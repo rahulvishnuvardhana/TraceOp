@@ -1,7 +1,10 @@
 'use client'
 
+import type { ReactNode } from 'react'
 import { Reveal } from './Reveal'
 import TornadoLogo from '@/components/TornadoLogo'
+
+const sw = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.75, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const }
 
 const inter = 'var(--font-inter), Inter, sans-serif'
 const mono = 'var(--font-ibm-plex-mono), monospace'
@@ -35,6 +38,38 @@ export function HowItWorks() {
               <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: 40, height: 40, padding: '0 12px', borderRadius: 10, background: 'var(--accent-soft)', border: '1px solid var(--line-strong)', fontFamily: inter, fontWeight: 700, fontSize: 17, color: 'var(--accent-bright)' }}>{s.n}</div>
               <div className="t-h3" style={{ marginTop: 16 }}>{s.t}</div>
               <p className="t-body" style={{ margin: '9px 0 0', fontSize: 15 }}>{s.b}</p>
+            </div>
+          </Reveal>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+const TOOLKIT: { svg: ReactNode; name: string; desc: string }[] = [
+  { name: 'Overview', desc: 'A live dashboard that ranks your single next move across everything.', svg: <svg viewBox="0 0 24 24" width="17" height="17" {...sw}><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg> },
+  { name: 'Jobs', desc: 'Fit-scored co-op roles from public boards, eligibility and sponsor aware.', svg: <svg viewBox="0 0 24 24" width="17" height="17" {...sw}><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M3 12h18"/></svg> },
+  { name: 'Faculty', desc: '2,649 NEU faculty, filter by college, department, campus and fit.', svg: <svg viewBox="0 0 24 24" width="17" height="17" {...sw}><path d="M22 10 12 5 2 10l10 5 10-5Z"/><path d="M6 12v5c0 1 2.7 2.5 6 2.5s6-1.5 6-2.5v-5"/></svg> },
+  { name: 'Papers', desc: 'Decode any arXiv paper into a builder’s brief you can act on.', svg: <svg viewBox="0 0 24 24" width="17" height="17" {...sw}><path d="M12 6.5C10.5 5 7.5 4.4 4 5v13c3.5-.6 6.5 0 8 1.5 1.5-1.5 4.5-2.1 8-1.5V5c-3.5-.6-6.5 0-8 1.5Z"/><path d="M12 6.5V20"/></svg> },
+  { name: 'Outreach', desc: 'Draft grounded emails and send them from your own inbox.', svg: <svg viewBox="0 0 24 24" width="17" height="17" {...sw}><path d="M21 3 10.5 13.5"/><path d="M21 3 14.5 21l-4-8-8-4 18.5-6Z"/></svg> },
+  { name: 'Co-op', desc: 'Assess a job, get a pitch, and tailor your resume, honestly.', svg: <svg viewBox="0 0 24 24" width="17" height="17" {...sw}><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="0.6" fill="currentColor"/></svg> },
+  { name: 'Resume', desc: 'Upload a master resume, get a tailored one, every bullet traceable.', svg: <svg viewBox="0 0 24 24" width="17" height="17" {...sw}><path d="M6 2h8l4 4v16H6Z"/><path d="M14 2v4h4"/><path d="M9 13h6M9 17h6"/></svg> },
+  { name: 'Eligibility-first', desc: 'Visa, CPT/OPT and graduation aware, so you never chase a role you cannot take.', svg: <svg viewBox="0 0 24 24" width="17" height="17" {...sw}><path d="M12 3 5 6v5c0 4 3 7 7 8 4-1 7-4 7-8V6Z"/><path d="M9 12l2 2 4-4"/></svg> },
+]
+
+export function Toolkit() {
+  return (
+    <section style={{ maxWidth: 1120, margin: '0 auto', padding: '48px 24px 8px' }}>
+      <SectionHead eyebrow="The complete toolkit" title="One workspace," accent="end to end" sub="Every step of the RA/TA and co-op hunt lives in one place, so nothing slips through the cracks." />
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(248px, 1fr))', gap: 1, background: 'var(--line)', border: '1px solid var(--line)', borderRadius: 16, overflow: 'hidden' }}>
+        {TOOLKIT.map((t, i) => (
+          <Reveal key={t.name} delay={i * 0.05}>
+            <div style={{ height: '100%', background: 'var(--surface)', padding: '20px 20px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <span style={{ display: 'inline-flex', width: 34, height: 34, borderRadius: 9, border: '1px solid var(--line-strong)', background: 'var(--accent-soft)', color: 'var(--accent)', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{t.svg}</span>
+                <span className="t-h3" style={{ fontSize: 17 }}>{t.name}</span>
+              </div>
+              <p className="t-body" style={{ margin: '11px 0 0', fontSize: 15 }}>{t.desc}</p>
             </div>
           </Reveal>
         ))}

@@ -2,7 +2,7 @@ import LandingNav from '@/components/landing/LandingNav'
 import Hero from '@/components/landing/Hero'
 import Metrics from '@/components/landing/Metrics'
 import FeatureSection, { type Feature } from '@/components/landing/FeatureSection'
-import { HowItWorks, TrustSection, CTASection, Footer } from '@/components/landing/sections'
+import { HowItWorks, TrustSection, CTASection, Footer, Toolkit } from '@/components/landing/sections'
 
 const FEATURES: Feature[] = [
   {
@@ -46,6 +46,20 @@ const FEATURES: Feature[] = [
     alt: 'TraceOp Faculty directory',
   },
   {
+    eyebrow: 'Research Papers',
+    title: 'Any paper,',
+    accent: 'decoded',
+    body: 'Paste an arXiv link and get a builder’s brief: the problem, the method, the real results, and exactly how to build on it, plus a grounded chat that admits what the paper does not cover.',
+    bullets: [
+      'Problem, solution, tech stack, results and limitations',
+      'For your project: how to reproduce, extend, and the skills needed',
+      'Connects each paper to your tracked professors',
+    ],
+    shot: '/shots/papers.png',
+    alt: 'TraceOp Papers research brief',
+    reverse: true,
+  },
+  {
     eyebrow: 'Co-op Copilot',
     title: 'Assess, pitch, tailor,',
     accent: 'honestly',
@@ -57,7 +71,6 @@ const FEATURES: Feature[] = [
     ],
     shot: '/shots/coop.png',
     alt: 'TraceOp Co-op copilot board',
-    reverse: true,
   },
 ]
 
@@ -71,6 +84,7 @@ export default function Landing() {
         <div id="features">
           {FEATURES.map(f => <FeatureSection key={f.eyebrow} {...f} />)}
         </div>
+        <Toolkit />
         <HowItWorks />
         <TrustSection />
         <CTASection />
