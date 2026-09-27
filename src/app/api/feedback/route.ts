@@ -13,7 +13,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Too many submissions. Please try again later.' }, { status: 429, headers: { 'Retry-After': String(rl.retryAfter) } })
   }
 
-  let body: { message?: unknown; rating?: unknown; page?: unknown; company?: unknown }
+  let body: { message?: unknown; rating?: unknown; page?: unknown; company?: unknown; feature?: unknown }
   try { body = await req.json() } catch { return NextResponse.json({ error: 'Invalid request.' }, { status: 400 }) }
 
   // Honeypot: a hidden field named "company" that real users never fill. If a bot
@@ -45,8 +45,37 @@ export async function POST(req: Request) {
     const sb = getServiceSupabase()
     const { error } = await sb.from('feedback').insert({ message, rating, page, user_agent: userAgent, user_id: user?.id ?? null })
     if (error) return NextResponse.json({ error: 'Could not save your feedback.' }, { status: 500 })
-    return NextResponse.json({ ok: true, stored: true })
+
+    // Testimonial pipeline: only when the user opts in (feature) and is signed in
+    // (we need a real name to attribute). 4+ stars publishes immediately; under 4
+    // waits for owner approval (published = false). Best-effort: never fail the
+    // feedback request if the testimonials table is absent or the write errors.
+    let featured: 'published' | 'pending' | null = null
+    if (body.feature === true && user?.id) {
+      try {
+        const { data: prof } = await sb.from('profiles').select('name').eq('id', user.id).single()
+        const display = displayName(typeof prof?.name === 'string' ? prof.name : '')
+        if (display) {
+          const published = rating != null && rating >= 4
+          const { error: tErr } = await sb.from('testimonials').upsert(
+            { user_id: user.id, display_name: display, quote: message, rating, published },
+            { onConflict: 'user_id' },
+          )
+          if (!tErr) featured = published ? 'published' : 'pending'
+        }
+      } catch { /* testimonials table not set up yet — ignore */ }
+    }
+
+    return NextResponse.json({ ok: true, stored: true, featured })
   } catch {
     return NextResponse.json({ error: 'Could not save your feedback.' }, { status: 500 })
   }
+}
+
+/** "Rahul Vishnuvardhana" -> "Rahul V." Public display: first name + last initial. */
+function displayName(fullName: string): string {
+  const parts = fullName.trim().split(/\s+/).filter(Boolean)
+  if (!parts.length) return ''
+  if (parts.length === 1) return parts[0].slice(0, 40)
+  return `${parts[0]} ${parts[parts.length - 1][0].toUpperCase()}.`.slice(0, 60)
 }

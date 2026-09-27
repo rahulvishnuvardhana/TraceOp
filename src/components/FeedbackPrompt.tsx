@@ -5,7 +5,10 @@ import { usePathname } from 'next/navigation'
 
 const USAGE_KEY = 'veleye-usage-seconds'
 const STATE_KEY = 'veleye-feedback-v1'
-const THRESHOLD = 3600 // one hour of active use
+const SESSIONS_KEY = 'traceop-sessions'          // how many app sessions (approx logins)
+const SESSION_GUARD = 'traceop-session-counted'  // once-per-tab guard (sessionStorage)
+const THRESHOLD = 900 // 15 minutes of active use
+const SESSION_THRESHOLD = 3 // or after 3 sessions, whichever comes first
 const TICK = 15 // seconds counted per tick
 
 const mono = 'var(--font-ibm-plex-mono)'
@@ -15,6 +18,7 @@ export default function FeedbackPrompt() {
   const [open, setOpen] = useState(false)
   const [rating, setRating] = useState<number | null>(null)
   const [message, setMessage] = useState('')
+  const [feature, setFeature] = useState(false) // consent to feature as a public testimonial
   const [company, setCompany] = useState('') // honeypot, must stay empty
   const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle')
   const [err, setErr] = useState('')
@@ -27,6 +31,18 @@ export default function FeedbackPrompt() {
       return
     }
     try { if (localStorage.getItem(STATE_KEY)) { done.current = true; return } } catch {}
+
+    // Count app sessions once per tab (approximates logins) and prompt engaged users
+    // after SESSION_THRESHOLD sessions, without waiting for the usage timer.
+    try {
+      if (!sessionStorage.getItem(SESSION_GUARD)) {
+        sessionStorage.setItem(SESSION_GUARD, '1')
+        const n = Number(localStorage.getItem(SESSIONS_KEY) || '0') + 1
+        localStorage.setItem(SESSIONS_KEY, String(n))
+        if (n >= SESSION_THRESHOLD) { done.current = true; setOpen(true); return }
+      }
+    } catch {}
+
     const tick = () => {
       if (done.current || document.visibilityState !== 'visible') return
       try {
@@ -50,7 +66,7 @@ export default function FeedbackPrompt() {
     try {
       const res = await fetch('/api/feedback', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: message.trim(), rating, page: pathname, company }),
+        body: JSON.stringify({ message: message.trim(), rating, page: pathname, company, feature }),
       })
       if (!res.ok) {
         const d = await res.json().catch(() => ({}))
@@ -117,6 +133,11 @@ export default function FeedbackPrompt() {
             onChange={e => setCompany(e.target.value)} aria-hidden="true"
             style={{ position: 'absolute', left: '-9999px', width: 1, height: 1, opacity: 0 }}
           />
+
+          <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8, marginTop: 10, cursor: 'pointer' }}>
+            <input type="checkbox" checked={feature} onChange={e => setFeature(e.target.checked)} style={{ marginTop: 2, accentColor: 'var(--accent)' }} />
+            <span style={{ fontFamily: mono, fontSize: 10.5, lineHeight: 1.5, color: 'var(--ink-soft)' }}>Feature this on the TraceOp site with my first name. 4 stars or higher shows right away; lower ratings appear only after the team approves.</span>
+          </label>
 
           {err && <div style={{ fontFamily: mono, fontSize: 11.5, color: 'var(--danger)', marginTop: 8 }}>{err}</div>}
 

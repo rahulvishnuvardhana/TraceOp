@@ -3,6 +3,7 @@ import Hero from '@/components/landing/Hero'
 import Metrics from '@/components/landing/Metrics'
 import FeatureSection, { type Feature } from '@/components/landing/FeatureSection'
 import { HowItWorks, TrustSection, CTASection, Footer, Toolkit } from '@/components/landing/sections'
+import Testimonials from '@/components/landing/Testimonials'
 
 const FEATURES: Feature[] = [
   {
@@ -99,6 +100,7 @@ export default function Landing() {
         <Toolkit />
         <HowItWorks />
         <TrustSection />
+        <Testimonials />
         <CTASection />
       </main>
       <Footer />
