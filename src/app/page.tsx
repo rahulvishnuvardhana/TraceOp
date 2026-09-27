@@ -9,10 +9,10 @@ const FEATURES: Feature[] = [
     eyebrow: 'Analytics Dashboard',
     title: 'Your search,',
     accent: 'at a glance',
-    body: 'A live analytics dashboard for the whole search — response rate, interviews, offers and pipeline at a glance — with a ranked "next move" queue that surfaces follow-ups due, roles to assess and interviews to prep.',
+    body: 'A live analytics dashboard for the whole search: response rate, interviews, offers and pipeline in one view, with a ranked next-move queue that surfaces follow-ups due, roles to assess, and interviews to prep.',
     bullets: [
       'KPIs and charts: pipeline, activity, status mix and fit',
-      'A ranked "Do Next" queue across outreach + applications',
+      'A ranked Do Next queue across outreach and applications',
       'Auto follow-up flags the moment a thread goes quiet',
     ],
     shot: '/shots/dashboard.png',
@@ -25,7 +25,7 @@ const FEATURES: Feature[] = [
     body: 'Openings pulled from public ATS boards, categorized by role and company tier, and re-checked every 12 hours so a closed posting never wastes your time.',
     bullets: [
       'Filter by location, freshness, role and company tier',
-      'A fit score — and the why — against your verified profile',
+      'A fit score, and the why, against your verified profile',
       'Save straight into your co-op board to assess',
     ],
     shot: '/shots/jobs.png',
@@ -36,9 +36,9 @@ const FEATURES: Feature[] = [
     eyebrow: 'Faculty',
     title: 'The whole faculty,',
     accent: 'fit-scored',
-    body: 'A searchable directory of Northeastern faculty plus live OpenAlex discovery by research area — each match scored to you, with the exact keywords behind the score.',
+    body: 'A searchable directory of 2,649 Northeastern faculty plus live OpenAlex discovery by research area, each match scored to you with the exact keywords behind the score.',
     bullets: [
-      '732 faculty, filter by college and department',
+      '2,649 faculty across 7 colleges, filter by college, department and campus',
       'See the matched terms and gaps behind every fit',
       'Track one and it flows into your outreach pipeline',
     ],
@@ -47,7 +47,7 @@ const FEATURES: Feature[] = [
   },
   {
     eyebrow: 'Co-op Copilot',
-    title: 'Assess, pitch, tailor —',
+    title: 'Assess, pitch, tailor,',
     accent: 'honestly',
     body: 'Paste a job and get an honest fit read, a targeted pitch, and a tailored resume where every bullet is traceable, with gaps surfaced instead of invented.',
     bullets: [

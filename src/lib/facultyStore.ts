@@ -23,11 +23,24 @@ export function entryToRow(e: FacultyDirectoryEntry): Record<string, any> {
   }
 }
 
+// Some scraped source fields (notably Bouvé/Law person_role and person_email) arrive
+// wrapped in HTML (e.g. a <a href="mailto:…"> anchor). Strip tags + common entities
+// so cards never render raw markup and tracked emails stay clean for outreach.
+function stripHtml(s: string): string {
+  return (s || '')
+    .replace(/<[^>]*>/g, '')
+    .replace(/&amp;/g, '&')
+    .replace(/&#8217;|&#039;|&#39;/g, "'")
+    .replace(/&nbsp;/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function rowToEntry(r: any): FacultyDirectoryEntry {
   return {
-    id: r.id, name: r.name, dept: r.dept ?? '', college: r.college ?? '', title: r.title ?? '',
-    email: r.email ?? '', emailVerified: !!r.email_verified, facultyPage: r.faculty_page,
+    id: r.id, name: r.name, dept: r.dept ?? '', college: r.college ?? '', title: stripHtml(r.title ?? ''),
+    email: stripHtml(r.email ?? ''), emailVerified: !!r.email_verified, facultyPage: r.faculty_page,
     researchSummary: r.research_summary ?? '', hiringStatus: r.hiring_status ?? 'unknown', hiringNote: r.hiring_note ?? '',
     papers: r.papers ?? [], collaborators: r.collaborators ?? '', citations: r.citations ?? undefined,
     topics: r.topics ?? '', grants: r.grants ?? [], linkedinUrl: r.linkedin_url ?? '',

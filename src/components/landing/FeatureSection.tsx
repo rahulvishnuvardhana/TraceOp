@@ -3,8 +3,7 @@
 import { motion, useReducedMotion } from 'motion/react'
 import { Reveal } from './Reveal'
 
-const mono = 'var(--font-ibm-plex-mono)'
-const condensed = 'var(--font-condensed)'
+const inter = 'var(--font-inter), Inter, sans-serif'
 const EASE = [0.22, 1, 0.36, 1] as const
 
 export interface Feature {
@@ -21,29 +20,28 @@ export interface Feature {
 export default function FeatureSection({ eyebrow, title, accent, body, bullets, shot, alt, reverse }: Feature) {
   const reduce = useReducedMotion()
   return (
-    <section style={{ maxWidth: 1120, margin: '0 auto', padding: '52px 24px' }}>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: 44, alignItems: 'center' }}>
+    <section style={{ maxWidth: 1120, margin: '0 auto', padding: '48px 24px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: 48, alignItems: 'center' }}>
         {/* Copy */}
         <Reveal style={{ order: reverse ? 2 : 1 }}>
-          <div style={{ fontFamily: mono, fontSize: 11.5, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--accent-bright)' }}>{eyebrow}</div>
-          {/* motion-cut accent line */}
+          <div className="t-eyebrow">{eyebrow}</div>
           <motion.div
             aria-hidden
             className="motion-cut"
-            style={{ height: 2, width: 54, background: 'var(--accent)', margin: '14px 0 18px', borderRadius: 2 }}
+            style={{ height: 2, width: 48, background: 'var(--accent)', margin: '14px 0 18px', borderRadius: 2 }}
             initial={reduce ? undefined : { scaleX: 0 }}
             whileInView={reduce ? undefined : { scaleX: 1 }}
             viewport={{ once: true, margin: '-80px' }}
             transition={{ duration: 0.6, ease: EASE }}
           />
-          <h2 style={{ fontFamily: condensed, fontWeight: 800, textTransform: 'uppercase', fontSize: 'clamp(30px, 4vw, 46px)', lineHeight: 0.95, color: 'var(--ink)', margin: 0 }}>
-            {title}{accent ? <> <span style={{ color: 'var(--accent-bright)' }}>{accent}</span></> : null}
+          <h2 className="t-h2" style={{ margin: 0 }}>
+            {title}{accent ? <> <span className="t-accent">{accent}</span></> : null}
           </h2>
-          <p style={{ fontFamily: mono, fontSize: 14.5, lineHeight: 1.7, color: 'var(--ink-soft)', margin: '16px 0 0', maxWidth: 460 }}>{body}</p>
-          <ul style={{ listStyle: 'none', padding: 0, margin: '18px 0 0', display: 'flex', flexDirection: 'column', gap: 9 }}>
+          <p className="t-body" style={{ margin: '16px 0 0', maxWidth: 470 }}>{body}</p>
+          <ul style={{ listStyle: 'none', padding: 0, margin: '20px 0 0', display: 'flex', flexDirection: 'column', gap: 11 }}>
             {bullets.map((b, i) => (
-              <li key={i} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', fontFamily: mono, fontSize: 13, color: 'var(--ink)' }}>
-                <span style={{ color: 'var(--accent)', marginTop: 2, display: 'inline-flex', flexShrink: 0 }}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg></span> {b}
+              <li key={i} style={{ display: 'flex', gap: 11, alignItems: 'flex-start', fontFamily: inter, fontSize: 15, lineHeight: 1.5, color: 'var(--ink)' }}>
+                <span style={{ color: 'var(--accent)', marginTop: 3, display: 'inline-flex', flexShrink: 0 }}><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg></span> {b}
               </li>
             ))}
           </ul>

@@ -3,8 +3,8 @@
 import { motion, useMotionValue, useSpring, useScroll, useTransform, useReducedMotion } from 'motion/react'
 import { RevealGroup, RevealItem } from './Reveal'
 
-const mono = 'var(--font-ibm-plex-mono)'
-const condensed = 'var(--font-condensed)'
+const inter = 'var(--font-inter), Inter, sans-serif'
+const mono = 'var(--font-ibm-plex-mono), monospace'
 
 export default function Hero() {
   const reduce = useReducedMotion()
@@ -27,40 +27,38 @@ export default function Hero() {
   function onLeave() { rx.set(0); ry.set(0) }
 
   return (
-    <section id="top" style={{ position: 'relative', overflow: 'hidden', paddingTop: 132, paddingBottom: 80 }}>
+    <section id="top" style={{ position: 'relative', overflow: 'hidden', paddingTop: 148, paddingBottom: 72 }}>
       {/* Ambient glow */}
-      <div aria-hidden style={{ position: 'absolute', inset: 0, pointerEvents: 'none', background: 'radial-gradient(ellipse 70% 50% at 50% 8%, rgba(47,224,138,0.16) 0%, transparent 60%)' }} />
-      <div aria-hidden style={{ position: 'absolute', top: -120, left: '50%', width: 900, height: 900, transform: 'translateX(-50%)', pointerEvents: 'none', background: 'radial-gradient(circle, rgba(47,224,138,0.08) 0%, transparent 55%)' }} />
+      <div aria-hidden style={{ position: 'absolute', inset: 0, pointerEvents: 'none', background: 'radial-gradient(ellipse 70% 50% at 50% 8%, rgba(47,224,138,0.15) 0%, transparent 60%)' }} />
+      <div aria-hidden style={{ position: 'absolute', top: -120, left: '50%', width: 900, height: 900, transform: 'translateX(-50%)', pointerEvents: 'none', background: 'radial-gradient(circle, rgba(47,224,138,0.07) 0%, transparent 55%)' }} />
 
-      <div style={{ position: 'relative', maxWidth: 1120, margin: '0 auto', padding: '0 24px', textAlign: 'center' }}>
+      <div style={{ position: 'relative', maxWidth: 940, margin: '0 auto', padding: '0 24px', textAlign: 'center' }}>
         <RevealGroup>
           <RevealItem>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '5px 13px', borderRadius: 999, border: '1px solid var(--line-strong)', background: 'var(--accent-soft)', color: 'var(--accent-bright)', fontFamily: mono, fontSize: 11.5, letterSpacing: '0.08em', textTransform: 'uppercase' }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '6px 14px', borderRadius: 999, border: '1px solid var(--line-strong)', background: 'var(--accent-soft)', color: 'var(--accent-bright)', fontFamily: mono, fontSize: 12, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 600 }}>
               <span style={{ width: 6, height: 6, borderRadius: 999, background: 'var(--accent)', boxShadow: 'var(--glow-accent)' }} />
-              RA/TA + Co-op copilot · Northeastern
+              Built for Northeastern grad students
             </span>
           </RevealItem>
 
           <RevealItem>
-            <h1 style={{ fontFamily: condensed, fontWeight: 800, textTransform: 'uppercase', color: 'var(--ink)', margin: '22px 0 0', fontSize: 'clamp(44px, 9vw, 108px)', lineHeight: 0.88, letterSpacing: '-0.01em' }}>
-              <span style={{ display: 'block' }}>Every role.</span>
-              <span style={{ display: 'block' }}>Every professor.</span>
-              <span style={{ display: 'block', color: 'var(--accent-bright)' }}>One next move.</span>
+            <h1 className="t-h1" style={{ margin: '24px auto 0', maxWidth: 820 }}>
+              Everything you need to land it, <span className="t-accent">in one place.</span>
             </h1>
           </RevealItem>
 
           <RevealItem>
-            <p style={{ maxWidth: 680, margin: '24px auto 0', fontFamily: mono, fontSize: 15.5, lineHeight: 1.7, color: 'var(--ink-soft)' }}>
-              TraceOp turns the RA/TA and co-op search into a calm control room. Fit-scored roles from public boards, a searchable Northeastern faculty directory, and honest AI that drafts your outreach without ever fabricating your resume.
+            <p className="t-lead" style={{ maxWidth: 660, margin: '22px auto 0' }}>
+              TraceOp brings live co-op roles, the full Northeastern faculty, honest fit scores, outreach, and resume help into one calm workspace, and always tells you the next move. Nothing fabricated, ever.
             </p>
           </RevealItem>
 
           <RevealItem>
             <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap', marginTop: 30 }}>
-              <a href="/signup" className="ui-btn" style={{ padding: '13px 24px', borderRadius: 11, background: 'var(--accent)', color: '#04120B', fontFamily: 'var(--font-space-grotesk)', fontWeight: 600, fontSize: 15, textDecoration: 'none', border: '1px solid var(--accent)', boxShadow: 'var(--glow-accent)' }}>
+              <a href="/signup" className="ui-btn" style={{ padding: '13px 26px', borderRadius: 11, background: 'var(--accent)', color: '#04120B', fontFamily: inter, fontWeight: 600, fontSize: 15.5, textDecoration: 'none', border: '1px solid var(--accent)', boxShadow: 'var(--glow-accent)' }}>
                 Get started free →
               </a>
-              <a href="#how" className="ui-btn" style={{ padding: '13px 24px', borderRadius: 11, background: 'transparent', color: 'var(--ink-soft)', fontFamily: 'var(--font-space-grotesk)', fontWeight: 500, fontSize: 15, textDecoration: 'none', border: '1px solid var(--line-strong)' }}>
+              <a href="#how" className="ui-btn" style={{ padding: '13px 26px', borderRadius: 11, background: 'transparent', color: 'var(--ink)', fontFamily: inter, fontWeight: 500, fontSize: 15.5, textDecoration: 'none', border: '1px solid var(--line-strong)' }}>
                 See how it works
               </a>
             </div>
@@ -68,14 +66,14 @@ export default function Hero() {
         </RevealGroup>
 
         {/* Product mockup — parallax + tilt */}
-        <div style={{ perspective: 1400, marginTop: 64 }} onMouseMove={onMove} onMouseLeave={onLeave}>
+        <div style={{ perspective: 1400, marginTop: 60 }} onMouseMove={onMove} onMouseLeave={onLeave}>
           <motion.div
             style={{ y: reduce ? 0 : mockY, rotateX: rx, rotateY: ry, transformStyle: 'preserve-3d', willChange: 'transform' }}
             initial={reduce ? undefined : { opacity: 0, y: 60, scale: 0.98 }}
             animate={reduce ? undefined : { opacity: 1, y: 0, scale: 1 }}
             transition={{ duration: 0.9, delay: 0.35, ease: [0.22, 1, 0.36, 1] }}
           >
-            <div style={{ position: 'relative', borderRadius: 16, border: '1px solid var(--line-strong)', background: 'var(--surface)', boxShadow: 'var(--shadow-float), var(--glow-accent)', overflow: 'hidden' }}>
+            <div style={{ position: 'relative', maxWidth: 1080, margin: '0 auto', borderRadius: 16, border: '1px solid var(--line-strong)', background: 'var(--surface)', boxShadow: 'var(--shadow-float), var(--glow-accent)', overflow: 'hidden' }}>
               {/* browser chrome */}
               <div style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '11px 16px', borderBottom: '1px solid var(--line)', background: 'var(--surface-alt)' }}>
                 <span style={{ width: 10, height: 10, borderRadius: 999, background: '#F2555A' }} />
