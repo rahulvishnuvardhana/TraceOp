@@ -3,7 +3,7 @@ import { google } from '@ai-sdk/google'
 import { AI_MODEL } from '@/lib/llm'
 import { rateLimit, clientIp } from '@/lib/rateLimit'
 import { getSessionUser } from '@/lib/supabaseServer'
-import { COPILOT_RULES, verifiedProfileText, KNOWN_GAPS } from '@/lib/verifiedProfile'
+import { GENERIC_COPILOT_RULES } from '@/lib/copilotRules'
 
 export const maxDuration = 60
 
@@ -14,7 +14,7 @@ const err = (msg: string, status: number, extra?: Record<string, string>) =>
 // formatting (X-Y-Z bullets, reverse-chron, LinkedIn full URL, no dashes, etc.). This
 // prompt adds only the output structure. It is the seam where the user's own
 // resume-tailoring agent memory can be substituted/extended.
-const SYSTEM = `${COPILOT_RULES}
+const SYSTEM = `${GENERIC_COPILOT_RULES}
 
 You are tailoring the candidate's MASTER RESUME to one specific job. The master resume is the ONLY source of the candidate's real facts; never add experience, skills, tools, or metrics that are not in it. Output in this exact markdown structure and nothing else:
 
@@ -61,15 +61,10 @@ Company: ${company || 'unknown'}
 Job description (verbatim, the source of truth for requirements):
 """${jd.slice(0, 8000)}"""
 
-## MASTER RESUME (the only source of the candidate's real facts, never go beyond it)
+## MASTER RESUME (the ONLY source of the candidate's real facts, never go beyond it)
 """${masterResume.slice(0, 12000)}"""
 
-## GROUND TRUTH (verified facts, never fabricate)
-${verifiedProfileText()}
-
-KNOWN GAPS, never claim these: ${KNOWN_GAPS.join(', ')}.
-
-Tailor the master resume to this job following the required section structure. Be honest and surface gaps rather than inventing.`
+Tailor the master resume to this job following the required section structure. Use only facts present in the master resume above. Be honest and surface gaps rather than inventing.`
 
   const result = streamText({
     model: google(AI_MODEL),

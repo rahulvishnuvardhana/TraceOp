@@ -3,7 +3,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import type { TrackerState, UserProfile, DayData, Paper } from './types'
 import { TOTAL_DAYS, DEFAULT_TASKS, generateId } from './utils'
-import { toUserProfile } from './verifiedProfile'
 import { pullContacts, pushContacts, pullProfile, pushProfile } from './sync'
 import { mergeLogsFromDb } from './log'
 
@@ -58,9 +57,11 @@ export function defaultState(): TrackerState {
     viewDay: 1,
     days: defaultDays(),
     contacts: [],
-    // Seed the verified profile so the copilot uses real facts from first run.
-    profile: toUserProfile(),
-    profileSetup: true,
+    // Blank profile: multi-user. Each account's real profile comes from the DB
+    // (onboarding writes the `profiles` row, pullProfile hydrates it). Never seed
+    // one person's identity into every new browser.
+    profile: emptyProfile(),
+    profileSetup: false,
   }
 }
 

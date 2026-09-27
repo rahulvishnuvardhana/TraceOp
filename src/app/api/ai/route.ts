@@ -3,7 +3,7 @@ import { google } from '@ai-sdk/google'
 import { AI_MODEL } from '@/lib/llm'
 import { retrieveNorms } from '@/lib/rag'
 import { buildPrompt, type PromptInput } from '@/lib/prompts'
-import { COPILOT_RULES, verifiedProfileText, KNOWN_GAPS } from '@/lib/verifiedProfile'
+import { GENERIC_COPILOT_RULES, getUserGroundTruth } from '@/lib/copilotRules'
 import { rateLimit, clientIp } from '@/lib/rateLimit'
 import { getSessionUser } from '@/lib/supabaseServer'
 
@@ -85,9 +85,12 @@ export async function POST(request: Request) {
   // Application copilot: enforce the never-fabricate rules and inject verified-profile
   // ground truth so co-op drafts use only real facts and never claim known-gap skills.
   if (body.mode === 'coop' || body.mode === 'coop_pitch' || body.mode === 'coop_resume') {
+    const ground = await getUserGroundTruth()
     prompt = {
-      system: `${COPILOT_RULES}\n\n${prompt.system}`,
-      user: `${prompt.user}\n\nGROUND TRUTH — use ONLY these verified facts; never fabricate:\n${verifiedProfileText()}\n\nKNOWN GAPS — NEVER claim these: ${KNOWN_GAPS.join(', ')}.`,
+      system: `${GENERIC_COPILOT_RULES}\n\n${prompt.system}`,
+      user: ground
+        ? `${prompt.user}\n\nGROUND TRUTH — the candidate's own verified profile; use ONLY these facts (plus anything the user states in this request) and never fabricate:\n${ground}`
+        : `${prompt.user}\n\nUse ONLY facts the user explicitly provides in this request; never fabricate. If key profile details are missing, ask the candidate to complete their profile first.`,
     }
   }
 
