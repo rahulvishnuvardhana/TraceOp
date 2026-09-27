@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next'
 
-const SITE = process.env.NEXT_PUBLIC_SITE_URL || 'https://traceop.app'
+const SITE = process.env.NEXT_PUBLIC_SITE_URL || 'https://v0-traceop.vercel.app'
 
 export default function robots(): MetadataRoute.Robots {
   return {

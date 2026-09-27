@@ -74,9 +74,21 @@ const FEATURES: Feature[] = [
   },
 ]
 
+const JSON_LD = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: 'TraceOp',
+  applicationCategory: 'BusinessApplication',
+  operatingSystem: 'Web',
+  url: 'https://v0-traceop.vercel.app',
+  description:
+    'An honest AI workspace for Northeastern grad students to land RA/TA and co-op positions: fit-scored roles, a searchable faculty directory, arXiv paper briefs, grounded outreach, and resume tailoring.',
+}
+
 export default function Landing() {
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }} />
       <LandingNav />
       <main>
         <Hero />
