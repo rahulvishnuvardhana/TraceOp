@@ -120,7 +120,7 @@ export function CTASection() {
               Run your search like an <span className="t-accent">operator</span>
             </h2>
             <p className="t-lead" style={{ margin: '16px auto 0', maxWidth: 500, fontSize: 17 }}>
-              Create your free account and see your next move in seconds. Your data stays private to you.
+              Create your account and see your next move in minutes. Your data stays private to you.
             </p>
             <a href="/signup" className="ui-btn" style={{ display: 'inline-block', marginTop: 28, padding: '14px 28px', borderRadius: 12, background: 'var(--accent)', color: '#04120B', fontFamily: inter, fontWeight: 600, fontSize: 15.5, textDecoration: 'none', border: '1px solid var(--accent)', boxShadow: 'var(--glow-accent)' }}>
               Create your account →

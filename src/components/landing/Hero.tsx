@@ -56,7 +56,7 @@ export default function Hero() {
           <RevealItem>
             <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap', marginTop: 30 }}>
               <a href="/signup" className="ui-btn" style={{ padding: '13px 26px', borderRadius: 11, background: 'var(--accent)', color: '#04120B', fontFamily: inter, fontWeight: 600, fontSize: 15.5, textDecoration: 'none', border: '1px solid var(--accent)', boxShadow: 'var(--glow-accent)' }}>
-                Get started free →
+                Get started →
               </a>
               <a href="#how" className="ui-btn" style={{ padding: '13px 26px', borderRadius: 11, background: 'transparent', color: 'var(--ink)', fontFamily: inter, fontWeight: 500, fontSize: 15.5, textDecoration: 'none', border: '1px solid var(--line-strong)' }}>
                 See how it works
