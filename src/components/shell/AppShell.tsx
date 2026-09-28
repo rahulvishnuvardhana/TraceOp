@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation'
 import TopBar from './TopBar'
 import CommandPalette from './CommandPalette'
 import FeedbackPrompt from '@/components/FeedbackPrompt'
+import NeuVerify from '@/components/NeuVerify'
 
 const NAV = [
   { href: '/dashboard', label: 'Overview', icon: 'dashboard' },
@@ -115,7 +116,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
 
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
         <TopBar onOpenPalette={() => setPaletteOpen(true)} onOpenNav={() => setDrawerOpen(true)} showMenu={isMobile} />
-        <main style={{ flex: 1, minWidth: 0 }}>{children}</main>
+        <main style={{ flex: 1, minWidth: 0 }}><NeuVerify />{children}</main>
       </div>
 
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
