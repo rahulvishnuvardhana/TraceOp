@@ -8,12 +8,12 @@ import { Card, Field, Submit, Alert, footNote } from '@/components/auth/ui'
 export default function SignupPage() {
   const [state, action, pending] = useActionState<AuthState, FormData>(signUp, {})
   return (
-    <Card title="Create your account" sub="For Northeastern students. Sign up with your Northeastern email so we can verify your affiliation.">
+    <Card title="Create your account" sub="Sign up with any email. You'll verify your Northeastern email in the next step to confirm you're a student.">
       <form action={action}>
         {state.error && <Alert kind="error">{state.error}</Alert>}
         {state.message && <Alert kind="info">{state.message}</Alert>}
         <Field label="Name" name="name" autoComplete="name" required />
-        <Field label="Northeastern email" name="email" type="email" autoComplete="email" placeholder="you@northeastern.edu" required />
+        <Field label="Email" name="email" type="email" autoComplete="email" placeholder="you@example.com" required />
         <Field label="Password" name="password" type="password" autoComplete="new-password" placeholder="At least 8 characters" required />
         <Submit pending={pending}>{pending ? 'Creating account…' : 'Create account'}</Submit>
       </form>

@@ -3,7 +3,6 @@
 import { redirect } from 'next/navigation'
 import { headers } from 'next/headers'
 import { createClient } from '@/lib/supabaseServer'
-import { isNortheasternEmail, NEU_EMAIL_HINT } from '@/lib/authDomain'
 
 export interface AuthState {
   error?: string
@@ -30,7 +29,6 @@ function readCreds(formData: FormData) {
 export async function signIn(_prev: AuthState, formData: FormData): Promise<AuthState> {
   const { email, password, redirectTo } = readCreds(formData)
   if (!email || !password) return { error: 'Please enter your email and password.' }
-  if (!isNortheasternEmail(email)) return { error: `TraceOp is for Northeastern students. ${NEU_EMAIL_HINT}` }
   const supabase = await createClient()
   const { error } = await supabase.auth.signInWithPassword({ email, password })
   if (error) return { error: error.message }
@@ -40,7 +38,6 @@ export async function signIn(_prev: AuthState, formData: FormData): Promise<Auth
 export async function signUp(_prev: AuthState, formData: FormData): Promise<AuthState> {
   const { email, password, name } = readCreds(formData)
   if (!email || !password) return { error: 'Please enter your email and a password.' }
-  if (!isNortheasternEmail(email)) return { error: `Sign-ups are limited to Northeastern students. ${NEU_EMAIL_HINT}` }
   if (password.length < 8) return { error: 'Password must be at least 8 characters.' }
   const supabase = await createClient()
   const { data, error } = await supabase.auth.signUp({
