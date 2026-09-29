@@ -101,6 +101,14 @@ export default function FacultyFeed() {
     return list.sort((a, b) => (fitByPage.get(b.facultyPage)?.score ?? 0) - (fitByPage.get(a.facultyPage)?.score ?? 0))
   }, [directory, q, college, dept, campusFilter, fitFilter, fitByPage])
 
+  // Safety net: if the user typed a person's name while in "research area" mode,
+  // find directory people that match so we can point them to the right place.
+  const dirNameMatches = useMemo(() => {
+    const s = q.trim().toLowerCase()
+    if (!s) return [] as FacultyDirectoryEntry[]
+    return directory.filter(f => `${f.name} ${f.dept} ${f.title}`.toLowerCase().includes(s)).slice(0, 5)
+  }, [directory, q])
+
   async function runSearch() {
     const query = q.trim()
     if (!query) return
@@ -150,7 +158,7 @@ export default function FacultyFeed() {
             value={q}
             onChange={e => setQ(e.target.value)}
             onKeyDown={e => { if (e.key === 'Enter' && mode === 'search') runSearch() }}
-            placeholder={mode === 'directory' ? 'Filter by name, department, title…' : 'Research area — e.g. reinforcement learning, NLP, robotics'}
+            placeholder={mode === 'directory' ? 'Search a professor by name (or department, title)…' : 'Research AREA, not a name — e.g. reinforcement learning, robotics'}
             style={{ ...inputStyle, flex: 1, minWidth: 220 }}
           />
           {mode === 'search' && <Button onClick={runSearch}>{searching ? 'Searching…' : 'Search'}</Button>}
@@ -161,7 +169,7 @@ export default function FacultyFeed() {
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 16 }}>
         {(['directory', 'search'] as const).map(m => (
           <button key={m} onClick={() => setMode(m)} style={{ padding: '6px 14px', borderRadius: 999, fontFamily: mono, fontSize: 12, textTransform: 'capitalize', cursor: 'pointer', border: '1px solid ' + (mode === m ? 'var(--accent)' : 'var(--line)'), background: mode === m ? 'var(--accent-soft)' : 'transparent', color: mode === m ? 'var(--accent-bright)' : 'var(--ink-soft)' }}>
-            {m === 'directory' ? 'Directory' : 'Research search'}
+            {m === 'directory' ? 'Directory (by name)' : 'By research area'}
           </button>
         ))}
         {mode === 'directory' && directory.length > 0 && (
@@ -188,6 +196,12 @@ export default function FacultyFeed() {
           </>
         )}
       </div>
+
+      {mode === 'directory' && !dirEmpty && !dirLoading && (
+        <div style={{ fontFamily: mono, fontSize: 11, color: 'var(--ink-muted)', marginBottom: 12, lineHeight: 1.5 }}>
+          <span style={{ color: 'var(--gold)', fontWeight: 700 }}>*</span> unverified email (a best-guess from the standard Northeastern format). Confirm it on the faculty page before sending.
+        </div>
+      )}
 
       {/* Directory mode */}
       {mode === 'directory' && (
@@ -220,7 +234,7 @@ export default function FacultyFeed() {
                     </div>
                     <div style={{ fontFamily: mono, fontSize: 12, color: 'var(--ink-soft)', marginTop: 3 }}>
                       {f.title}
-                      {f.email && <> · {f.email}{!f.emailVerified && <span title="Convention guess — verify before emailing" style={{ color: 'var(--gold)' }}> ⚠ unverified</span>}</>}
+                      {f.email && <> · {f.email}{!f.emailVerified && <span title="Unverified: this email is a convention guess. Cross-check on the faculty page before sending." style={{ color: 'var(--gold)', fontWeight: 700 }}> *</span>}</>}
                     </div>
                   </div>
                   <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
@@ -239,9 +253,17 @@ export default function FacultyFeed() {
       {/* Research search mode (OpenAlex) */}
       {mode === 'search' && (
         <>
+          {dirNameMatches.length > 0 && (
+            <Card style={{ marginBottom: 12, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap', borderColor: 'var(--line-strong)' }}>
+              <div style={{ fontFamily: mono, fontSize: 13, color: 'var(--ink-soft)', lineHeight: 1.6 }}>
+                <span style={{ color: 'var(--ink)', fontWeight: 600 }}>Looking for a person?</span> {dirNameMatches.length} in the directory match “{q.trim()}”: {dirNameMatches.map(f => f.name).join(', ')}. Research search finds people by topic, not by name.
+              </div>
+              <Button onClick={() => setMode('directory')}>View in Directory →</Button>
+            </Card>
+          )}
           {searchErr && <div style={{ color: 'var(--danger)', fontFamily: mono, fontSize: 13, marginBottom: 12 }}>{searchErr}</div>}
           {!searching && !searchErr && results.length === 0 && (
-            <div style={{ fontFamily: mono, fontSize: 13, color: 'var(--ink-muted)', padding: '30px 0', textAlign: 'center' }}>Search a research area to surface NU faculty publishing in it.</div>
+            <div style={{ fontFamily: mono, fontSize: 13, color: 'var(--ink-muted)', padding: '30px 0', textAlign: 'center' }}>Search a research area (like “robotics” or “NLP”) to surface NU faculty publishing in it. To find a professor by name, use the Directory tab.</div>
           )}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {results.map(f => {
